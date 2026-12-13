@@ -11,7 +11,7 @@
     }
   },
   "pathFilters": [
-    ":/src/PANiXiDA.Core.Template/",
+    ":/src/",
     ":/Directory.Build.props",
     ":/Directory.Build.targets",
     ":/Directory.Packages.props",
@@ -19,5 +19,5 @@
     ":/version.json",
     ":/README.md",
     ":/icon.png"
-  ]  
+  ]
 }

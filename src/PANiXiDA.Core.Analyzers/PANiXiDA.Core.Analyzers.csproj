@@ -1,0 +1,39 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <IsRoslynComponent>true</IsRoslynComponent>
+        <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+        <IsPackable>true</IsPackable>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+        <DevelopmentDependency>true</DevelopmentDependency>
+
+        <AssemblyName>PANiXiDA.Core.Analyzers</AssemblyName>
+
+        <PackageId>PANiXiDA.Core.Analyzers</PackageId>
+        <Description>Reusable Roslyn analyzers and code fixes for enforcing common C# coding conventions across .NET projects.</Description>
+        <PackageTags>Roslyn;Analyzers;CSharp;DotNet;StaticAnalysis;CodingConventions</PackageTags>
+
+        <RepositoryUrl>https://github.com/panixida-dotnet-core/analyzers</RepositoryUrl>
+        <PackageProjectUrl>https://github.com/panixida-dotnet-core/analyzers</PackageProjectUrl>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+        <PackageReference Include="Nerdbank.GitVersioning" PrivateAssets="all" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../PANiXiDA.Core.Analyzers.Shared/PANiXiDA.Core.Analyzers.Shared.csproj" />
+        <ProjectReference Include="../PANiXiDA.Core.Analyzers.CodeFixes/PANiXiDA.Core.Analyzers.CodeFixes.csproj"
+                          ReferenceOutputAssembly="false"
+                          PrivateAssets="all" />
+        <None Include="$(OutputPath)$(AssemblyName).dll"
+              Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+        <None Include="../PANiXiDA.Core.Analyzers.CodeFixes/bin/$(Configuration)/$(TargetFramework)/PANiXiDA.Core.Analyzers.CodeFixes.dll"
+              Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+        <None Include="../PANiXiDA.Core.Analyzers.Shared/bin/$(Configuration)/$(TargetFramework)/PANiXiDA.Core.Analyzers.Shared.dll"
+              Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    </ItemGroup>
+</Project>

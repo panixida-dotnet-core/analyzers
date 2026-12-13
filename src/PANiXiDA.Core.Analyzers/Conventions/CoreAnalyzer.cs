@@ -5,14 +5,13 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
-using PANiXiDA.Core.Analyzers.Conventions;
 using PANiXiDA.Core.Analyzers.Conventions.Arguments;
 using PANiXiDA.Core.Analyzers.Conventions.Cancellation;
 using PANiXiDA.Core.Analyzers.Conventions.Time;
 using PANiXiDA.Core.Analyzers.Shared.Cancellation;
 using PANiXiDA.Core.Analyzers.Sources;
 
-namespace PANiXiDA.Core.Analyzers;
+namespace PANiXiDA.Core.Analyzers.Conventions;
 
 /// <summary>Enforces shared Core C# conventions in authored source files.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]

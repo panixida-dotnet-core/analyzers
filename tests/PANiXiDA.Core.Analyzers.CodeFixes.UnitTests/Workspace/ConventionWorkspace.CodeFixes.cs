@@ -2,6 +2,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 
+using PANiXiDA.Core.Analyzers.CodeFixes.Conventions;
+
 namespace PANiXiDA.Core.Analyzers.CodeFixes.UnitTests.Workspace;
 
 internal sealed partial class ConventionWorkspace

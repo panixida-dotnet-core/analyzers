@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 
+using PANiXiDA.Core.Analyzers.Conventions;
 using PANiXiDA.Core.Analyzers.Shared.Diagnostics;
 using PANiXiDA.Core.Analyzers.CodeFixes.UnitTests.Workspace;
 

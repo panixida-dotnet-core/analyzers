@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using PANiXiDA.Core.Analyzers.CodeFixes.Conventions.Edits;
 using PANiXiDA.Core.Analyzers.Shared.Diagnostics;
 
-namespace PANiXiDA.Core.Analyzers.CodeFixes;
+namespace PANiXiDA.Core.Analyzers.CodeFixes.Conventions;
 
 /// <summary>Offers local, signature-preserving fixes for Core conventions.</summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(CoreCodeFixProvider)), Shared]

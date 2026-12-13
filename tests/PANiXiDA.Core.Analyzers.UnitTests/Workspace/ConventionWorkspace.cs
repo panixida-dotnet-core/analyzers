@@ -5,6 +5,8 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 
+using PANiXiDA.Core.Analyzers.Conventions;
+
 namespace PANiXiDA.Core.Analyzers.UnitTests.Workspace;
 
 internal sealed class ConventionWorkspace : IDisposable

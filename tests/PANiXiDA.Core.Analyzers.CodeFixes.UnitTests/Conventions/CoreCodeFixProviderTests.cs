@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis.CodeFixes;
 
+using PANiXiDA.Core.Analyzers.CodeFixes.Conventions;
 using PANiXiDA.Core.Analyzers.Shared.Diagnostics;
 using PANiXiDA.Core.Analyzers.CodeFixes.UnitTests.Workspace;
 

@@ -7,7 +7,7 @@ namespace PANiXiDA.Core.Analyzers.Conventions.Cancellation;
 internal static class TokenControlFlow
 {
     internal static bool Check(IOperation reference, IOperation root, Dictionary<SyntaxNode, IOperation> writes,
-        Func<bool> atEntry, Func<IOperation, bool> isIncoming, CancellationToken cancellationToken)
+        bool validAtEntry, Func<IOperation, bool> isIncoming, CancellationToken cancellationToken)
     {
         var graph = ControlFlowGraph.Create(root.Syntax, root.SemanticModel!, cancellationToken)!;
         var blocks = graph.Blocks.Select(block => Operations(block).ToArray()).ToArray();
@@ -15,11 +15,11 @@ internal static class TokenControlFlow
         if (use is null || writes.Keys.Except(blocks.SelectMany(block => block)).Any() ||
             graph.Blocks.Any(block => block.EnclosingRegion.Kind is ControlFlowRegionKind.Finally or ControlFlowRegionKind.Catch))
         {
-            return atEntry() && writes.Values.All(isIncoming);
+            return validAtEntry && writes.Values.All(isIncoming);
         }
 
         return ReachingAssignments(blocks, use, reference.Syntax, writes, cancellationToken)
-            .All(value => value is null ? atEntry() : isIncoming(value));
+            .All(value => value is null ? validAtEntry : isIncoming(value));
     }
 
     private static IEnumerable<IOperation?> ReachingAssignments(SyntaxNode[][] blocks, BasicBlock use,

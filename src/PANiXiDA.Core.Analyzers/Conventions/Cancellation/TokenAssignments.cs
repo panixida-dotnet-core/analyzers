@@ -16,13 +16,13 @@ internal static class TokenAssignments
         }
 
         var writes = new Dictionary<SyntaxNode, IOperation>();
-        IOperation? initial = null;
+        IVariableDeclaratorOperation? declaration = null;
         foreach (var operation in root.DescendantsAndSelf())
         {
             switch (operation)
             {
                 case IVariableDeclaratorOperation variable when Matches(variable.Symbol, symbol):
-                    initial = variable.Initializer?.Value;
+                    declaration = variable;
                     break;
                 case ISimpleAssignmentOperation assignment when References(assignment.Target, symbol):
                     writes[assignment.Syntax] = assignment.Value;
@@ -35,13 +35,17 @@ internal static class TokenAssignments
             }
         }
 
-        bool AtEntry() => initial is null ? input : isIncoming(initial);
         if (writes.Count == 0)
         {
-            return AtEntry();
+            return declaration?.Initializer is { } initial ? isIncoming(initial.Value) : input;
         }
 
-        return TokenControlFlow.Check(reference, root, writes, AtEntry, isIncoming, cancellationToken);
+        if (declaration is { Initializer: { } initializer })
+        {
+            writes.Add(declaration.Syntax, initializer.Value);
+        }
+
+        return TokenControlFlow.Check(reference, root, writes, input || declaration?.Syntax is VariableDeclaratorSyntax, isIncoming, cancellationToken);
     }
 
     private static bool References(IOperation operation, ISymbol symbol) =>

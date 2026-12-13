@@ -113,4 +113,27 @@ public sealed class TokenHelpersTests
 
         diagnostics.Select(Text).ShouldBe(["Task.Delay(1, Make())", "Task.Delay(1, Make())"]);
     }
+
+    [Fact(DisplayName = "A project reference with source symbols still belongs to a separate compilation")]
+    public async Task ProjectReference()
+    {
+        using var workspace = new ConventionWorkspace();
+        var library = workspace.Add("""
+            public static class External
+            {
+                public static CancellationToken Pass(CancellationToken ct) => ct;
+            }
+            """, "/repo/src/External.cs").Project.WithAssemblyName("ExternalHelpers");
+        var compilation = await library.GetCompilationAsync(Token);
+        var caller = workspace.Add("""
+            class C
+            {
+                void M(CancellationToken incoming) => _ = Task.Delay(1, External.Pass(incoming));
+            }
+            """).Project.AddMetadataReference(compilation!.ToMetadataReference());
+
+        var diagnostics = await AnalyzeAsync(caller);
+
+        diagnostics.ShouldHaveSingleItem().Id.ShouldBe(CoreDiagnosticIds.Missing);
+    }
 }

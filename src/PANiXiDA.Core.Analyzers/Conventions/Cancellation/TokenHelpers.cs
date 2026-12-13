@@ -9,7 +9,7 @@ internal static class TokenHelpers
         CancellationToken cancellationToken)
     {
         var reference = call.TargetMethod.DeclaringSyntaxReferences.FirstOrDefault();
-        if (reference is null)
+        if (reference is null || !call.SemanticModel!.Compilation.ContainsSyntaxTree(reference.SyntaxTree))
         {
             return false;
         }

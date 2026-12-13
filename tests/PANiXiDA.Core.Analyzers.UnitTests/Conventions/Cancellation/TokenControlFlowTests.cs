@@ -74,7 +74,7 @@ public sealed class TokenControlFlowTests
         const string code = """
             class C
             {
-                void M(CancellationToken ct, CancellationToken backup)
+                void M(CancellationToken ct, CancellationToken backup, object value)
                 {
                     void Replace() => ct = new CancellationToken();
                     Replace();
@@ -85,12 +85,44 @@ public sealed class TokenControlFlowTests
                     Action read = () => Task.Delay(2, backup);
                     backup = new CancellationToken();
                     read();
+                    if (value is CancellationToken unknown)
+                    {
+                        Action use = () => Task.Delay(4, unknown);
+                        use();
+                        unknown = backup;
+                    }
                 }
             }
             """;
 
         var diagnostics = await Analyze(code);
 
-        diagnostics.Select(Text).ShouldBe(["Task.Delay(1, ct)", "Task.Delay(3, local)", "Task.Delay(2, backup)"]);
+        diagnostics.Select(Text).ShouldBe(["Task.Delay(1, ct)", "Task.Delay(3, local)", "Task.Delay(2, backup)", "Task.Delay(4, unknown)"]);
+    }
+
+    [Fact(DisplayName = "Reinitializing an alias in a loop and capturing a definitely assigned local preserve the caller")]
+    public async Task FreshLocal()
+    {
+        const string code = """
+            class C
+            {
+                void Run(CancellationToken ct, bool repeat)
+                {
+                    CancellationToken supplied;
+                    supplied = ct;
+                    Action read = () => Task.Delay(1, supplied);
+                    while (repeat)
+                    {
+                        var copy = ct;
+                        _ = Task.Delay(2, copy);
+                        copy = new CancellationToken();
+                    }
+                }
+            }
+            """;
+
+        var diagnostics = await Analyze(code);
+
+        diagnostics.ShouldBeEmpty();
     }
 }

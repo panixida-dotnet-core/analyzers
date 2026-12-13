@@ -26,6 +26,14 @@ internal static class CoreRules
     private const string AsyncVoidTitle = "Avoid async void callables";
     private const string AsyncVoidMessage = "Use a task-returning method or delegate so callers can await completion and observe exceptions";
 
+    private const string OptionsValidatorTitle = "Register the configuration options validator in the expected layer";
+    private const string OptionsStartupTitle = "Register configuration options and validate on startup";
+    private const string OptionsDirectoryTitle = "Use a dedicated configuration options directory";
+    private const string OptionsRequirement = "For '{0}' in '{1}', {2}";
+    private const string OptionsDirectoryMessage = "Declare '{0}' in exactly one matching source file at 'Options/{1}/{0}.cs'";
+
+    private static readonly string[] CompilationTags = [WellKnownDiagnosticTags.CompilationEnd];
+
     internal static readonly DiagnosticDescriptor NameArgument = Rule(
         CoreDiagnosticIds.NamedArgument, NameArgumentTitle, NameArgumentMessage);
 
@@ -50,8 +58,22 @@ internal static class CoreRules
     internal static readonly DiagnosticDescriptor AsyncVoid = Rule(
         CoreDiagnosticIds.AsyncVoid, AsyncVoidTitle, AsyncVoidMessage);
 
+    internal static readonly DiagnosticDescriptor OptionsValidator = CompilationRule(
+        CoreDiagnosticIds.OptionsValidator, OptionsValidatorTitle, OptionsRequirement);
+
+    internal static readonly DiagnosticDescriptor OptionsStartup = CompilationRule(
+        CoreDiagnosticIds.OptionsStartup, OptionsStartupTitle, OptionsRequirement);
+
+    internal static readonly DiagnosticDescriptor OptionsDirectory = CompilationRule(
+        CoreDiagnosticIds.OptionsDirectory, OptionsDirectoryTitle, OptionsDirectoryMessage);
+
     internal static ImmutableArray<DiagnosticDescriptor> All { get; } =
-        [NameArgument, UseUtc, AvoidSentinel, UseToken, ForwardToken, RequireToken, BlockingAsyncCall, AsyncVoid];
+        [NameArgument, UseUtc, AvoidSentinel, UseToken, ForwardToken, RequireToken, BlockingAsyncCall, AsyncVoid,
+            OptionsValidator, OptionsStartup, OptionsDirectory];
+
+    private static DiagnosticDescriptor CompilationRule(string id, string title, string message) =>
+        new(id, title, message, Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            customTags: CompilationTags);
 
     private static DiagnosticDescriptor Rule(string id, string title, string message) =>
         new(id, title, message, Category, DiagnosticSeverity.Error, isEnabledByDefault: true);

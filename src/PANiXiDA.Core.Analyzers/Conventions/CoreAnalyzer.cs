@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using PANiXiDA.Core.Analyzers.Conventions.Arguments;
 using PANiXiDA.Core.Analyzers.Conventions.AsyncSafety;
 using PANiXiDA.Core.Analyzers.Conventions.Cancellation;
+using PANiXiDA.Core.Analyzers.Conventions.Options;
 using PANiXiDA.Core.Analyzers.Conventions.Time;
 using PANiXiDA.Core.Analyzers.Shared.Cancellation;
 using PANiXiDA.Core.Analyzers.Sources;
@@ -29,6 +30,7 @@ public sealed class CoreAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var sources = new AuthorSources(start.Options.AnalyzerConfigOptionsProvider.GlobalOptions);
+            OptionsAnalysis.Register(start, sources);
             var blockingCalls = new BlockingAsyncCalls(start.Compilation);
             start.RegisterOperationAction(context =>
             {

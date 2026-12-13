@@ -5,16 +5,15 @@ namespace PANiXiDA.Core.Analyzers.Conventions.Cancellation;
 
 internal static class TokenHelpers
 {
-    internal static bool AllReturnsIncoming(IInvocationOperation call, Func<IOperation, bool> isIncoming,
-        CancellationToken cancellationToken)
+    internal static bool AllReturnsIncoming(IMethodSymbol method, SemanticModel model,
+        Func<IOperation, bool> isIncoming, CancellationToken cancellationToken)
     {
-        var reference = call.TargetMethod.DeclaringSyntaxReferences.FirstOrDefault();
-        if (reference is null || !call.SemanticModel!.Compilation.ContainsSyntaxTree(reference.SyntaxTree))
+        var reference = method.DeclaringSyntaxReferences.FirstOrDefault();
+        if (reference is null || !model.Compilation.ContainsSyntaxTree(reference.SyntaxTree))
         {
             return false;
         }
 
-        var model = call.SemanticModel!;
         if (reference.SyntaxTree != model.SyntaxTree)
         {
             model = model.Compilation.GetSemanticModel(reference.SyntaxTree);

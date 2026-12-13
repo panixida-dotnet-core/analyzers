@@ -125,4 +125,81 @@ public sealed class TokenControlFlowTests
 
         diagnostics.ShouldBeEmpty();
     }
+
+    [Fact(DisplayName = "A nested local lifetime cannot hide token replacement inside a finally block")]
+    public async Task NestedFinally()
+    {
+        const string code = """
+            class C
+            {
+                void Run(CancellationToken ct)
+                {
+                    try { _ = Task.Yield(); }
+                    finally
+                    {
+                        var replacement = new CancellationToken();
+                        ct = replacement;
+                    }
+                    _ = Task.Delay(1, ct);
+                }
+            }
+            """;
+
+        var diagnostics = await Analyze(code);
+
+        diagnostics.Select(Text).ShouldBe(["Task.Delay(1, ct)"]);
+    }
+
+    [Fact(DisplayName = "A catch with a nested local observes changes made before the exception")]
+    public async Task NestedCatch()
+    {
+        const string code = """
+            class C
+            {
+                void Run(CancellationToken ct)
+                {
+                    try
+                    {
+                        ct = new CancellationToken();
+                        throw new Exception();
+                    }
+                    catch
+                    {
+                        var copy = ct;
+                        _ = Task.Delay(1, copy);
+                    }
+                }
+            }
+            """;
+
+        var diagnostics = await Analyze(code);
+
+        diagnostics.Select(Text).ShouldBe(["Task.Delay(1, copy)"]);
+    }
+
+    [Fact(DisplayName = "A read inside finally sees the replaced input while unrelated disposal preserves normal flow")]
+    public async Task FinallyReads()
+    {
+        const string code = """
+            class C
+            {
+                void Run(CancellationToken ct)
+                {
+                    try { ct = new CancellationToken(); }
+                    finally { _ = Task.Delay(1, ct); }
+                }
+                void Dispose(CancellationToken ct)
+                {
+                    using var timeout = new CancellationTokenSource();
+                    var token = timeout.Token;
+                    token = ct;
+                    _ = Task.Delay(2, token);
+                }
+            }
+            """;
+
+        var diagnostics = await Analyze(code);
+
+        diagnostics.Select(Text).ShouldBe(["Task.Delay(1, ct)"]);
+    }
 }

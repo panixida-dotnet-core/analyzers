@@ -53,7 +53,7 @@ internal sealed class TokenOrigin(CancellationToken cancellationToken)
 
     private bool FromHelper(IInvocationOperation call)
     {
-        var method = call.TargetMethod.OriginalDefinition;
+        var method = (call.TargetMethod.PartialImplementationPart ?? call.TargetMethod).OriginalDefinition;
         if (call.IsVirtual || activeHelpers.Contains(method))
         {
             return false;
@@ -68,7 +68,7 @@ internal sealed class TokenOrigin(CancellationToken cancellationToken)
             inputs[parameter] = incoming;
         }
 
-        var result = TokenHelpers.AllReturnsIncoming(call, IsIncoming, cancellationToken);
+        var result = TokenHelpers.AllReturnsIncoming(method, call.SemanticModel!, IsIncoming, cancellationToken);
         activeHelpers.Remove(method);
         foreach (var parameter in method.Parameters)
         {

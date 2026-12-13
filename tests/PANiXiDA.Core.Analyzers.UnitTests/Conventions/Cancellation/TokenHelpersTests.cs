@@ -136,4 +136,41 @@ public sealed class TokenHelpersTests
 
         diagnostics.ShouldHaveSingleItem().Id.ShouldBe(CoreDiagnosticIds.Missing);
     }
+
+    [Fact(DisplayName = "Partial helpers bind arguments by ordinal to the implementation across documents")]
+    public async Task PartialMethods()
+    {
+        using var workspace = new ConventionWorkspace();
+        var caller = workspace.Add("""
+            static partial class C
+            {
+                private static partial CancellationToken Pass(CancellationToken input);
+                private static partial CancellationToken Replace(CancellationToken input);
+                static void Run(CancellationToken ct)
+                {
+                    _ = Task.Delay(1, Pass(input: ct));
+                    _ = Task.Delay(2, Pass(new CancellationToken()));
+                    _ = Task.Delay(3, Replace(ct));
+                }
+            }
+            """);
+        var project = caller.Project.AddDocument("Implementation.cs", """
+            using System.Threading;
+            static partial class C
+            {
+                private static partial CancellationToken Pass(CancellationToken token) => token;
+                private static partial CancellationToken Replace(CancellationToken token)
+                {
+                    token.ThrowIfCancellationRequested();
+                    return new CancellationToken();
+                }
+            }
+            """, filePath: "/repo/src/Implementation.cs").Project;
+
+        var diagnostics = await AnalyzeAsync(project);
+
+        diagnostics.Where(item => item.Id == CoreDiagnosticIds.Missing).Select(Text).ShouldBe([
+            "Task.Delay(2, Pass(new CancellationToken()))", "Pass(new CancellationToken())", "Task.Delay(3, Replace(ct))"
+        ]);
+    }
 }

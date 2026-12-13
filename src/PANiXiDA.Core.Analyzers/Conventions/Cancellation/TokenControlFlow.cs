@@ -13,13 +13,28 @@ internal static class TokenControlFlow
         var blocks = graph.Blocks.Select(block => Operations(block).ToArray()).ToArray();
         var use = graph.Blocks.FirstOrDefault(block => blocks[block.Ordinal].Contains(reference.Syntax));
         if (use is null || writes.Keys.Except(blocks.SelectMany(block => block)).Any() ||
-            graph.Blocks.Any(block => block.EnclosingRegion.Kind is ControlFlowRegionKind.Finally or ControlFlowRegionKind.Catch))
+            graph.Blocks.Any(block => RequiresHandlerAnalysis(block, use, blocks[block.Ordinal], writes)))
         {
             return validAtEntry && writes.Values.All(isIncoming);
         }
 
         return ReachingAssignments(blocks, use, reference.Syntax, writes, cancellationToken)
             .All(value => value is null ? validAtEntry : isIncoming(value));
+    }
+
+    private static bool RequiresHandlerAnalysis(BasicBlock block, BasicBlock use, SyntaxNode[] operations,
+        Dictionary<SyntaxNode, IOperation> writes)
+    {
+        for (var region = block.EnclosingRegion; region is not null; region = region.EnclosingRegion)
+        {
+            if (region.Kind == ControlFlowRegionKind.Catch ||
+                region.Kind == ControlFlowRegionKind.Finally && (block == use || operations.Any(writes.ContainsKey)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static IEnumerable<IOperation?> ReachingAssignments(SyntaxNode[][] blocks, BasicBlock use,

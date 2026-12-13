@@ -1,0 +1,33 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Operations;
+
+namespace PANiXiDA.Core.Analyzers;
+
+internal static class Conventions
+{
+    internal const string NamedArgument = "PCORE001";
+    internal const string CurrentTime = "PCORE002";
+    internal const string Sentinel = "PCORE003";
+    internal const string Unused = "PCORE004";
+    internal const string Forward = "PCORE005";
+    internal const string Missing = "PCORE006";
+
+    internal static bool IsToken(ITypeSymbol? type) =>
+        type is INamedTypeSymbol { Name: "CancellationToken", Arity: 0 } &&
+        type.ToDisplayString() == "System.Threading.CancellationToken";
+
+    internal static IEnumerable<ISymbol> TokensInScope(SemanticModel model, int position) =>
+        model.LookupSymbols(position).Where(symbol => IsToken(symbol switch
+        {
+            ILocalSymbol local => local.Type,
+            IParameterSymbol parameter => parameter.Type,
+            IPropertySymbol property => property.Type,
+            IFieldSymbol field => field.Type,
+            _ => null
+        }));
+
+    internal static IEnumerable<IParameterSymbol> OmittedTokens(IInvocationOperation call) =>
+        call.TargetMethod.Parameters.Where(parameter => IsToken(parameter.Type) &&
+            !call.Arguments.Any(argument => !argument.IsImplicit &&
+                SymbolEqualityComparer.Default.Equals(argument.Parameter, parameter)));
+}

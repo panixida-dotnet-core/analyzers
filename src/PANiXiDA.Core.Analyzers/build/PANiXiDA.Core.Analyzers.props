@@ -1,0 +1,6 @@
+<Project>
+    <ItemGroup>
+        <CompilerVisibleProperty Include="SolutionDir" />
+        <CompilerVisibleProperty Include="DirectoryBuildPropsPath" />
+    </ItemGroup>
+</Project>

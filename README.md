@@ -1,273 +1,98 @@
-## What to do after creating a repository from this template
+# PANiXiDA.Core.Analyzers
 
-### 3. Update documentation
-- replace this template README with the project README
-- fill all placeholder sections
-- update badges
-- update installation instructions
-- add real usage examples
+[![CI](https://github.com/panixida-dotnet-core/analyzers/actions/workflows/ci.yml/badge.svg)](https://github.com/panixida-dotnet-core/analyzers/actions/workflows/ci.yml)
+[![NuGet](https://img.shields.io/nuget/v/PANiXiDA.Core.Analyzers.svg)](https://www.nuget.org/packages/PANiXiDA.Core.Analyzers)
+[![NuGet downloads](https://img.shields.io/nuget/dt/PANiXiDA.Core.Analyzers.svg)](https://www.nuget.org/packages/PANiXiDA.Core.Analyzers)
+[![Target Framework](https://img.shields.io/badge/target-netstandard2.0-512BD4)](https://dotnet.microsoft.com/)
+[![License](https://img.shields.io/github/license/panixida-dotnet-core/analyzers.svg)](LICENSE)
 
-### 5. Prepare the first release
-- verify NuGet metadata
-- verify README and icon inside the package
-- publish the first package version
-- the version is updated automatically based on the commit history
+`PANiXiDA.Core.Analyzers` checks shared C# conventions at build time and provides code fixes in Roslyn hosts. Both assemblies target .NET Standard 2.0 and require Roslyn 5.0 or later. Use the .NET 10 SDK for the command-line workflow.
 
----
+## Installation
 
-# Universal README template for the NuGet package
+```bash
+dotnet add package PANiXiDA.Core.Analyzers
+```
 
-# <PackageName>
-
-`<PackageName>` is a .NET library for <short purpose>.
-
-It is designed for <target audience> who need <main value / main scenario>.
-
-## Status
-
-[![CI](https://github.com/<OWNER>/<REPOSITORY>/actions/workflows/ci.yml/badge.svg)](https://github.com/<OWNER>/<REPOSITORY>/actions/workflows/ci.yml)
-[![NuGet](https://img.shields.io/nuget/v/<PACKAGE_ID>.svg)](https://www.nuget.org/packages/<PACKAGE_ID>)
-[![NuGet downloads](https://img.shields.io/nuget/dt/<PACKAGE_ID>.svg)](https://www.nuget.org/packages/<PACKAGE_ID>)
-[![Target Framework](https://img.shields.io/badge/target-net10.0-512BD4)](https://dotnet.microsoft.com/)
-[![License](https://img.shields.io/github/license/<OWNER>/<REPOSITORY>.svg)](LICENSE)
-
-## Overview
-
-Describe:
-
-- what problem this package solves;
-- why it exists;
-- where it fits in the system or ecosystem;
-- how it differs from alternatives, if that matters.
-
-Keep this section short and practical.
-
-## Features
-
-- Feature 1
-- Feature 2
-- Feature 3
-- Feature 4
-- Feature 5
-
-## Quick Start
-
-### Requirements
-
-- .NET 10 SDK
-
-### Installation
+With Central Package Management, pin the published version in `Directory.Packages.props` and reference the package from the projects to check. To cover the whole solution, add this item to the root `Directory.Build.targets`.
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="<PACKAGE_ID>" Version="..." />
+    <PackageReference Include="PANiXiDA.Core.Analyzers" PrivateAssets="all" />
 </ItemGroup>
-````
+```
 
-### Minimal import
+The package places both DLLs in `analyzers/dotnet/cs`. It adds no runtime libraries or Roslyn package dependencies to the application. Its MSBuild props expose the solution and shared build file paths to the analyzer.
+
+## Diagnostics
+
+All six diagnostics are enabled as errors. **Production** covers authored C# under `src/`. **All** also covers `tests/` and `tools/`. Projects and files must be under an eligible root. Paths are matched case-insensitively relative to the solution directory, falling back to the directory containing `Directory.Build.props` for project builds. Without either path the analyzer uses the nearest matching directory name. Roslyn-generated code and directories named `bin`, `obj`, `Generated` or `Migrations` are excluded.
+
+| ID | Scope | Requirement | Automatic fix |
+| --- | --- | --- | --- |
+| PCORE001 | Production | Name `null`, `default`, `default(T)`, `true` and `false`. Name every argument when passing three or more. | Insert the bound parameter name, escaping keywords. |
+| PCORE002 | Production | Read current time through `TimeProvider.GetUtcNow()`. Explicit constructors may also read `DateTime.UtcNow` or `DateTimeOffset.UtcNow`. | Replace direct UTC reads with `TimeProvider.System.GetUtcNow()`, adding `.UtcDateTime` for a `DateTime` result. |
+| PCORE003 | All | Avoid `CancellationToken.None`, `default(CancellationToken)` and target-typed token defaults, including optional parameter defaults. | Replace a direct token argument with a single available token. |
+| PCORE004 | All | Use each declared `CancellationToken` parameter in an implemented callable. | Review the signature and implementation manually. |
+| PCORE005 | All | When a token is in scope, explicitly pass every token parameter of the selected method. | Supply the sole omitted token by name when the binding stays the same. |
+| PCORE006 | Production | If a token is omitted and none is in scope, receive it from the caller and propagate it from the entry point. | Review the call chain and its contracts manually. |
+
+### Arguments and time
+
+PCORE001 includes explicit and target-typed object creation, primary constructor base calls and `this(...)` or `base(...)` initializers. Casts, parentheses and null-forgiving operators do not hide ambiguous literals. Calls on `System.String`, methods with a `params` parameter and `nameof` are exempt. A dynamic or unresolved call may lack a parameter name for a fix.
+
+PCORE002 rejects `DateTime.Now`, `DateTime.Today`, `DateTimeOffset.Now` and `TimeProvider.GetLocalNow()` even in constructors. Decide explicitly how local calendar and time-zone requirements translate to UTC. Prefer an injected provider when the clock should be controllable in tests.
+
+### Cancellation and callbacks
+
+PCORE004 covers methods, explicit constructors, local functions, lambdas and anonymous methods. A reference must bind to the parameter, including uses captured in nested functions. Overrides, implicit and explicit interface implementations and declarations without a body are exempt from the unused-parameter check. The calls inside them still participate in PCORE005 and PCORE006.
+
+The compiler-selected overload determines which arguments are required. For example, `Task.Delay(100)` selects a tokenless overload. An alternative overload accepting a token does not trigger these rules. Parameters, locals, fields and properties of type `CancellationToken` in Roslyn's symbol lookup count as available. A supplied sentinel is handled by PCORE003 independently.
+
+For a missing token, update the operation's caller first, then its callers until reaching an entry point that owns a real cancellation source. Check interface declarations and implementations together. For a fixed callback signature, pass an appropriate captured or owner-provided token where possible. The analyzer checks each bound invocation independently. A required parameter also makes any missing arguments at upstream calls a compiler error.
 
 ```csharp
-using <RootNamespace>;
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
+internal sealed class Reader(TimeProvider clock)
+{
+    internal DateTimeOffset Timestamp() => clock.GetUtcNow();
+
+    internal ValueTask<int> ReadAsync(Stream input, Memory<byte> buffer, CancellationToken token)
+        => input.ReadAsync(buffer, cancellationToken: token);
+
+    internal StreamReader Open(Stream input)
+        => new(input, detectEncodingFromByteOrderMarks: true);
+}
 ```
 
-### First example
+## Code fixes and verification
 
-```csharp
-// Add a minimal example here
+Use **Fix All** in a document, project or solution. The provider preserves nested edits. It skips unsafe changes, including local time conversions, inferred member names that would change, optional defaults and contract edits. Token fixes require exactly one visible token, a definitely assigned parameter or local of the same callable. The provider does not choose among tokens, introduce captures, read properties or synthesize a fallback token. Review and resolve remaining diagnostics manually.
+
+```bash
+dotnet restore
+dotnet build --no-restore
+dotnet format --verify-no-changes --severity warn --no-restore
 ```
 
-## Usage
-
-### Basic usage
-
-```csharp
-// Add a basic example here
-```
-
-### Typical scenario
-
-```csharp
-// Add a realistic example here
-```
-
-### Advanced scenario
-
-```csharp
-// Add an advanced example here if needed
-```
-
-## Configuration
-
-Describe configuration only if the package actually requires it.
-
-Possible topics:
-
-* environment variables;
-* `appsettings.json`;
-* feature flags;
-* external services;
-* secrets;
-* runtime prerequisites.
-
-If the package does not require runtime configuration, say so explicitly.
-
-## Project Structure
-
-```text
-.
-├── src/
-│   └── <ProjectName>/
-├── tests/
-│   └── <ProjectName>.UnitTests/
-├── .editorconfig
-├── .gitattributes
-├── .gitignore
-├── Directory.Build.props
-├── Directory.Build.targets
-├── Directory.Packages.props
-├── global.json
-├── version.json
-├── LICENSE
-└── README.md
-```
-
-### Main repository files
-
-* `src/` — source code
-* `tests/` — automated tests
-* `Directory.Build.props` — shared MSBuild settings
-* `Directory.Build.targets` — shared build / packaging settings
-* `Directory.Packages.props` — centralized package versions
-* `global.json` — SDK and tooling configuration
-* `version.json` — versioning configuration
-* `README.md` — package overview and usage documentation
+For a consumer with violations, run `dotnet format --severity warn --no-restore` to apply supported fixes. Run verification and build again. Verification reports errors even when there is no code fix.
 
 ## Development
 
-### Build
-
-```bash
-dotnet restore
-dotnet build --configuration Release
-```
-
-### Format
-
-```bash
-dotnet format
-```
-
-### Test
-
-```bash
-dotnet test --configuration Release
-```
-
-### Pack
-
-```bash
-dotnet pack --configuration Release
-```
-
-### Continuous integration
-
-Every pull request and push to `main` runs formatting, tests, and mandatory
-SonarQube analysis. Publishing from `main` starts only after the SonarQube
-Quality Gate succeeds.
-
-### Full local validation
-
 ```bash
 dotnet restore
 dotnet format
 dotnet build --configuration Release
 dotnet test --configuration Release
-dotnet pack --configuration Release
+dotnet pack --configuration Release --no-restore --output ./out
 ```
 
-### Tooling and conventions
-
-This repository uses:
-
-* .NET 10
-* Nullable enabled
-* Implicit usings enabled
-* Central package management
-* GitHub Actions
-* SonarQube
-* Nerdbank.GitVersioning
-
-Add more items only if they are actually relevant for the repository.
-
-## API / Contracts / Examples
-
-Describe the public API surface here.
-
-Suggested structure:
-
-* core abstractions;
-* main entry points;
-* key extension methods;
-* important behavioral notes;
-* typical integration examples.
-
-## Roadmap / TODO
-
-Potential future improvements:
-
-* item 1;
-* item 2;
-* item 3.
-
-Remove this section if it does not provide value.
-
-## Contributing
-
-Contributions are welcome.
-
-### General rules
-
-* keep the public API intentional;
-* avoid unnecessary dependencies;
-* preserve repository conventions;
-* do not introduce breaking changes without review;
-* keep documentation updated.
-
-### Code style
-
-* follow the repository `.editorconfig`;
-* prefer readable and explicit code;
-* keep naming consistent with the existing codebase.
-
-### Tests
-
-* add or update tests for meaningful behavior changes;
-* cover both success and failure scenarios where applicable;
-* add regression tests for bug fixes.
-
-### Validation before completion
-
-Run:
-
-```bash
-dotnet restore
-dotnet format
-dotnet build --configuration Release
-dotnet test --configuration Release
-```
+The tests compile example documents, check diagnostics and apply Roslyn code actions in a workspace. Nerdbank.GitVersioning tracks package inputs in `version.json`. CI runs formatting, tests and the SonarQube quality gate before publishing from `main`.
 
 ## License
 
-This project is licensed under the <LicenseName> license.
-
-See the [LICENSE](LICENSE) file for details.
-
-## Maintainers / Contacts
-
-Maintained by <Author / Team / Organization>.
-
-For questions or improvements, use:
-
-* GitHub Issues
-* Pull Requests
-* GitHub Discussions, if enabled
+[Apache-2.0](LICENSE)

@@ -16,6 +16,7 @@
     <File Path="version.json" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/PANiXiDA.Core.Analyzers.CodeFixes/PANiXiDA.Core.Analyzers.CodeFixes.csproj" />
     <Project Path="src/PANiXiDA.Core.Analyzers/PANiXiDA.Core.Analyzers.csproj" />
   </Folder>
   <Folder Name="/tests/">

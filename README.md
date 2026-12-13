@@ -27,7 +27,7 @@ The package includes a Roslyn analyzer, a code fix provider, and their shared as
 
 ## Installation
 
-Reference the package in each project you want to check. Keep the analyzer assets enabled. `PrivateAssets="all"` keeps the dependency local to the consuming project.
+Enable the analyzer in each project. It checks every configuration options registration for `ValidateOnStart()`, even when another project declares the type. `PrivateAssets="all"` keeps the dependency local.
 
 ```xml
 <ItemGroup>
@@ -41,7 +41,7 @@ You can also install the package from the project directory with the .NET CLI.
 dotnet add package PANiXiDA.Core.Analyzers
 ```
 
-With Central Package Management, pin the package version in `Directory.Packages.props`. To check all projects in the repository, add the following reference once in the root `Directory.Build.targets` instead of repeating it in each project.
+With Central Package Management, pin the version in `Directory.Packages.props`. To check all projects, add this reference once in the root `Directory.Build.targets`.
 
 ```xml
 <ItemGroup>

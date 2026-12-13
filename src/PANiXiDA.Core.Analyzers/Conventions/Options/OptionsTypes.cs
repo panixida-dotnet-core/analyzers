@@ -30,7 +30,8 @@ internal static class OptionsTypes
         var sibling = assembly.Substring(0, assembly.Length - Infrastructure.Length) + Application;
         foreach (var reference in compilation.SourceModule.ReferencedAssemblySymbols.Where(item => item.Name == sibling))
         {
-            foreach (var type in FindOptions(reference.GlobalNamespace, token))
+            var options = FindOptions(reference.GlobalNamespace, token);
+            foreach (var type in options.Where(item => compilation.IsSymbolAccessibleWithin(item, compilation.Assembly)))
             {
                 yield return type;
             }

@@ -96,7 +96,7 @@ A concrete class ending in `Options` with its own `public const string SectionNa
 
 Register the exact `IValidateOptions<TOptions>` and validator pair using the generic `AddSingleton`, `AddScoped` or `AddTransient` methods. Use the default `AddOptions<TOptions>()` overload and call `ValidateOnStart()` on every builder, including named registrations. Keep validation in the same fluent chain. The analyzer recognizes framework configuration and validation steps. It cannot prove what custom helpers, stored builders or runtime container changes do.
 
-Options declared in `<Module>.Application` are validated and registered in `<Module>.Infrastructure`. Place their validator under `<Area>/Options/<Name>` in the corresponding namespace. All other options use their declaring assembly. Build both projects with a direct reference from Infrastructure to Application. Application checks its own source paths. Infrastructure can inspect only visible Application symbols and cannot recover source paths from metadata. A missing project or reference requires a solution-level check.
+Options declared in `<Module>.Application` are validated and registered in `<Module>.Infrastructure`. Place their validator under `<Area>/Options/<Name>` in the corresponding namespace. All other options use their declaring assembly. Build both projects with a direct reference from Infrastructure to Application. Application checks its own source paths. Infrastructure checks accessible Application types, including internal types exposed via `InternalsVisibleTo`. Metadata does not provide their original source paths. A solution-level check is still needed for missing projects, missing references and inaccessible options.
 
 ## Development
 

@@ -7,6 +7,11 @@ namespace PANiXiDA.Core.Analyzers.UnitTests.Conventions.Options;
 
 public sealed class OptionsTypesTests
 {
+    private const string Section = """{ public const string SectionName = "Store"; }""";
+    private const string InternalOptions = "internal class StoreOptions " + Section;
+    private const string InternalContainer = "internal class Outer { public class StoreOptions " + Section + " }";
+    private const string PrivateNested = "public class Outer { private class StoreOptions " + Section + " }";
+
     [Fact(DisplayName = "Only a concrete class declaring its own public constant string section participates")]
     public async Task SectionContract()
     {
@@ -73,5 +78,30 @@ public sealed class OptionsTypesTests
         var diagnostics = await infrastructure.Analyze();
 
         diagnostics.Select(item => item.Id).Order().ShouldBe([CoreDiagnosticIds.OptionsValidator, CoreDiagnosticIds.OptionsStartup]);
+    }
+
+    [Theory(DisplayName = "Application options must be accessible to the consuming Infrastructure assembly")]
+    [InlineData(InternalOptions, false, false)]
+    [InlineData(InternalOptions, true, true)]
+    [InlineData(InternalContainer, false, false)]
+    [InlineData(InternalContainer, true, true)]
+    [InlineData(PrivateNested, true, false)]
+    public async Task Accessibility(string declaration, bool grantInternals, bool visible)
+    {
+        using var application = new OptionsWorkspace(Application);
+        var friend = grantInternals ? $"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"{Infrastructure}\")]" : "";
+        application.Add(OptionFile, $$"""
+            {{friend}}
+            namespace Settings;
+            {{declaration}}
+            """);
+        using var infrastructure = new OptionsWorkspace(Infrastructure);
+        await infrastructure.Reference(application);
+
+        var diagnostics = await infrastructure.Analyze();
+
+        diagnostics.Select(d => d.Id).Order().ShouldBe(visible
+            ? [CoreDiagnosticIds.OptionsValidator, CoreDiagnosticIds.OptionsStartup]
+            : Array.Empty<string>());
     }
 }

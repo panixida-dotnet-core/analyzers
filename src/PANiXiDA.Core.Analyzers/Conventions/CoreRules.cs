@@ -20,7 +20,7 @@ internal static class CoreRules
     private const string ForwardTokenTitle = "Forward available cancellation tokens";
     private const string ForwardTokenMessage = "Pass an available CancellationToken explicitly to '{0}' for parameter(s) {1}";
     private const string RequireTokenTitle = "Propagate cancellation from the entry point";
-    private const string RequireTokenMessage = "Receive a CancellationToken from the entry point and forward it to '{0}' for parameter(s) {1}";
+    private const string RequireTokenMessage = "Pass a CancellationToken from the caller or framework entry point to '{0}' for parameter(s) {1}";
 
     internal static readonly DiagnosticDescriptor NameArgument = Rule(
         CoreDiagnosticIds.NamedArgument, NameArgumentTitle, NameArgumentMessage);

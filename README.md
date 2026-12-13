@@ -34,7 +34,7 @@ All six diagnostics are enabled as errors. **Production** covers authored C# und
 | PCORE002 | Production | Read current time through `TimeProvider.GetUtcNow()`. Explicit constructors may also read `DateTime.UtcNow` or `DateTimeOffset.UtcNow`. | Replace direct UTC reads with `TimeProvider.System.GetUtcNow()`, adding `.UtcDateTime` for a `DateTime` result. |
 | PCORE003 | All | Avoid `CancellationToken.None`, `default(CancellationToken)` and target-typed token defaults, including optional parameter defaults. | Replace a direct token argument with a single available token. |
 | PCORE004 | All | Use each declared `CancellationToken` parameter in an implemented callable. | Review the signature and implementation manually. |
-| PCORE005 | All | When a token is in scope, explicitly pass every token parameter of the selected method. | Supply the sole omitted token by name when the binding stays the same. |
+| PCORE005 | All | When a token is in scope, explicitly pass every token parameter of the selected method or constructor. | Supply the sole omitted token by name when the binding stays the same. |
 | PCORE006 | Production | If a token is omitted and none is in scope, receive it from the caller and propagate it from the entry point. | Review the call chain and its contracts manually. |
 
 ### Arguments and time
@@ -47,7 +47,7 @@ PCORE002 rejects `DateTime.Now`, `DateTime.Today`, `DateTimeOffset.Now` and `Tim
 
 PCORE004 covers methods, explicit constructors, local functions, lambdas and anonymous methods. A reference must bind to the parameter, including uses captured in nested functions. Overrides, implicit and explicit interface implementations and declarations without a body are exempt from the unused-parameter check. The calls inside them still participate in PCORE005 and PCORE006.
 
-The compiler-selected overload determines which arguments are required. For example, `Task.Delay(100)` selects a tokenless overload. An alternative overload accepting a token does not trigger these rules. Parameters, locals, fields and properties of type `CancellationToken` in Roslyn's symbol lookup count as available. An extension method receiver already supplies its parameter. A supplied sentinel is handled by PCORE003 independently.
+PCORE005 and PCORE006 cover method invocations, explicit and target-typed object creation and constructor initializers written with `this(...)` or `base(...)`. The compiler-selected overload determines which arguments are required. For example, `Task.Delay(100)` selects a tokenless overload. An alternative overload accepting a token does not trigger these rules. Parameters, locals, fields and properties of type `CancellationToken` in Roslyn's symbol lookup count as available. An extension method receiver already supplies its parameter. A supplied sentinel is handled by PCORE003 independently.
 
 For a missing token, update the operation's caller first, then its callers until reaching an entry point that owns a real cancellation source. Check interface declarations and implementations together. For a fixed callback signature, pass an appropriate captured or owner-provided token where possible. The analyzer checks each bound invocation independently. A required parameter also makes any missing arguments at upstream calls a compiler error.
 
@@ -71,7 +71,7 @@ internal sealed class Reader(TimeProvider clock)
 
 ## Code fixes and verification
 
-Use **Fix All** in a document, project or solution. The provider preserves nested edits. It skips unsafe changes, including local time conversions, inferred member names that would change, optional defaults and contract edits. Token fixes require exactly one visible token, a definitely assigned parameter or local of the same callable. The provider does not choose among tokens, introduce captures, read properties or synthesize a fallback token. Review and resolve remaining diagnostics manually.
+Use **Fix All** in a document, project or solution. The provider preserves nested edits. It skips unsafe changes, including local time conversions, inferred member names that would change, optional defaults and contract edits. Token fixes require exactly one visible token, a definitely assigned parameter or local of the same callable. Constructor initializers and object creation without an argument list require manual forwarding. The provider does not choose among tokens, introduce captures, read properties or synthesize a fallback token. Review and resolve remaining diagnostics manually.
 
 ```bash
 dotnet restore

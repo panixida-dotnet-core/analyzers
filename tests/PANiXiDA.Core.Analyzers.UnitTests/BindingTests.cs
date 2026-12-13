@@ -1,4 +1,6 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.CSharp;
 
 using static PANiXiDA.Core.Analyzers.UnitTests.ConventionWorkspace;
@@ -88,5 +90,96 @@ public sealed class BindingTests
         text.ShouldContain("F(true, null)");
         text.ShouldContain("Console.WriteLine(value: false)");
         (await AnalyzeAsync(updated.Project)).Length.ShouldBe(2);
+    }
+
+    [Theory(DisplayName = "Token propagation includes constructed objects and explicit constructor initializers")]
+    [InlineData("/repo/src/Consumer.cs", 4)]
+    [InlineData("/repo/tools/Consumer.cs", 0)]
+    public async Task ConstructorCalls(string path, int missing)
+    {
+        using var workspace = new ConventionWorkspace();
+        var document = workspace.Add("""
+            class Resource
+            {
+                public Resource(int id, CancellationToken ct = default) => ct.ThrowIfCancellationRequested();
+                public Resource() : this(1) {}
+            }
+            class Consumer : Resource
+            {
+                Consumer() : base(1) {}
+                Consumer(CancellationToken ct) : base(2) => ct.ThrowIfCancellationRequested();
+                Consumer(int value, CancellationToken ct) : this(ct) {}
+                void Missing()
+                {
+                    _ = new Resource(1);
+                    Resource item = new(2);
+                }
+                void Forward(CancellationToken token)
+                {
+                    _ = new Resource(1);
+                    Resource item = new(2);
+                    _ = new Resource(1, token);
+                }
+            }
+            """, path);
+
+        var diagnostics = await AnalyzeAsync(document.Project);
+
+        diagnostics.Count(item => item.Id == "PCORE005").ShouldBe(3);
+        diagnostics.Count(item => item.Id == "PCORE006").ShouldBe(missing);
+        diagnostics.ShouldNotContain(item => item.Id == "PCORE004");
+        diagnostics.Count(item => item.Id == "PCORE003").ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Fix All forwards an unambiguous token in explicit and target-typed object creation")]
+    public async Task ForwardToConstructors()
+    {
+        using var workspace = new ConventionWorkspace();
+        var document = workspace.Add("""
+            class Resource
+            {
+                public Resource(CancellationToken ct = default) => ct.ThrowIfCancellationRequested();
+                void Run(CancellationToken token)
+                {
+                    _ = new Resource();
+                    Resource item = new();
+                    _ = item;
+                }
+            }
+            """);
+
+        var solution = await FixAllAsync(document, "PCORE005", FixAllScope.Document);
+
+        var updated = solution.GetDocument(document.Id)!;
+        var text = (await updated.GetTextAsync(Token)).ToString();
+        text.ShouldContain("new Resource(ct: token)");
+        text.ShouldContain("new(ct: token)");
+        (await AnalyzeAsync(updated.Project)).ShouldHaveSingleItem().Id.ShouldBe("PCORE003");
+    }
+
+    [Fact(DisplayName = "Only a single omitted token on a bound call can be forwarded")]
+    public async Task ValidateForwardingTarget()
+    {
+        using var workspace = new ConventionWorkspace();
+        var document = workspace.Add("""
+            interface I { void Run(CancellationToken primary, CancellationToken secondary = default); }
+            class C
+            {
+                void Run(I service, CancellationToken ct)
+                {
+                    service.Run(ct);
+                    _ = nameof(service);
+                    _ = Task.Delay(1, ct);
+                }
+            }
+            """);
+        var descriptor = (await AnalyzeAsync(document.Project)).Single(item => item.Id == "PCORE005").Descriptor;
+        var root = (await document.GetSyntaxRootAsync(Token))!;
+
+        foreach (var call in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        {
+            var diagnostic = Diagnostic.Create(descriptor, call.GetLocation(), call.Expression, "ct");
+            (await ActionsAsync(document, diagnostic)).ShouldBeEmpty();
+        }
     }
 }

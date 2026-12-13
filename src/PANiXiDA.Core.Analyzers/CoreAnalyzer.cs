@@ -39,6 +39,8 @@ public sealed class CoreAnalyzer : DiagnosticAnalyzer
             var sources = new AuthorSources(start.Options.AnalyzerConfigOptionsProvider.GlobalOptions);
             start.RegisterSyntaxNodeAction(node => Analyze(node, sources.For(node.Node.SyntaxTree)),
                 SyntaxKind.ArgumentList, SyntaxKind.IdentifierName, SyntaxKind.InvocationExpression,
+                SyntaxKind.ObjectCreationExpression, SyntaxKind.ImplicitObjectCreationExpression,
+                SyntaxKind.ThisConstructorInitializer, SyntaxKind.BaseConstructorInitializer,
                 SyntaxKind.Parameter, SyntaxKind.DefaultExpression, SyntaxKind.DefaultLiteralExpression);
         });
     }
@@ -65,14 +67,10 @@ public sealed class CoreAnalyzer : DiagnosticAnalyzer
             case IdentifierNameSyntax identifier:
                 AnalyzeProperty(context, identifier, scope);
                 break;
-            case InvocationExpressionSyntax invocation:
-                AnalyzeCall(context, invocation, scope);
-                break;
             case ParameterSyntax parameter:
                 AnalyzeParameter(context, parameter);
                 break;
-            default:
-                // The remaining registered nodes are default literals and typed defaults.
+            case DefaultExpressionSyntax or LiteralExpressionSyntax:
                 var expression = (ExpressionSyntax)context.Node;
                 var info = context.SemanticModel.GetTypeInfo(expression, context.CancellationToken);
                 if (Conventions.IsToken(info.ConvertedType) || Conventions.IsToken(info.Type))
@@ -80,6 +78,9 @@ public sealed class CoreAnalyzer : DiagnosticAnalyzer
                     context.ReportDiagnostic(Diagnostic.Create(AvoidSentinel, expression.GetLocation(), expression));
                 }
 
+                break;
+            default:
+                AnalyzeCall(context, scope);
                 break;
         }
     }
@@ -150,20 +151,22 @@ public sealed class CoreAnalyzer : DiagnosticAnalyzer
         identifier.Ancestors().FirstOrDefault(node => node is BaseMethodDeclarationSyntax
             or LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax) is ConstructorDeclarationSyntax;
 
-    private static void AnalyzeCall(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation, SourceScope scope)
+    private static void AnalyzeCall(SyntaxNodeAnalysisContext context, SourceScope scope)
     {
-        if (context.SemanticModel.GetOperation(invocation, context.CancellationToken) is not IInvocationOperation call)
+        var invocation = context.Node;
+        var (method, arguments) = Conventions.GetCall(context.SemanticModel.GetOperation(invocation, context.CancellationToken));
+        if (method is null)
         {
             return;
         }
 
-        if (scope == SourceScope.Production && call.TargetMethod.Name == "GetLocalNow" &&
-            call.TargetMethod.ContainingType.ToDisplayString() == "System.TimeProvider")
+        if (scope == SourceScope.Production && method.Name == "GetLocalNow" &&
+            method.ContainingType.ToDisplayString() == "System.TimeProvider")
         {
             context.ReportDiagnostic(Diagnostic.Create(UseUtc, invocation.GetLocation(), invocation));
         }
 
-        var missing = Conventions.OmittedTokens(call).Select(parameter => parameter.Name).ToArray();
+        var missing = Conventions.OmittedTokens(method, arguments).Select(parameter => parameter.Name).ToArray();
         if (missing.Length == 0)
         {
             return;
@@ -173,7 +176,8 @@ public sealed class CoreAnalyzer : DiagnosticAnalyzer
         if (available || scope == SourceScope.Production)
         {
             context.ReportDiagnostic(Diagnostic.Create(available ? ForwardToken : RequireToken,
-                invocation.GetLocation(), call.TargetMethod.Name, string.Join(", ", missing)));
+                invocation.GetLocation(), method.MethodKind == MethodKind.Constructor ? method.ContainingType.Name : method.Name,
+                string.Join(", ", missing)));
         }
     }
 

@@ -76,7 +76,7 @@ public sealed class CoreCodeFixProvider : CodeFixProvider
             }
         }
 
-        await CheckNamedArgumentsAsync(document, model, root, edits, token).ConfigureAwait(false);
+        await CheckBindingsAsync(document, model, root, edits, token).ConfigureAwait(false);
         if (edits.Count == 0)
         {
             return null;
@@ -89,10 +89,11 @@ public sealed class CoreCodeFixProvider : CodeFixProvider
 
     // Adding names can make an overload with reordered parameters applicable. Rebind
     // the combined edits once per document, including target-typed new and base calls.
-    private static async Task CheckNamedArgumentsAsync(Document document, SemanticModel model, SyntaxNode root,
+    private static async Task CheckBindingsAsync(Document document, SemanticModel model, SyntaxNode root,
         Dictionary<SyntaxNode, Func<SyntaxNode, SyntaxNode>> edits, CancellationToken token)
     {
-        var markers = edits.Keys.OfType<ArgumentSyntax>().ToDictionary(argument => argument, _ => new SyntaxAnnotation());
+        var markers = edits.Keys.Where(node => node is ArgumentSyntax or InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax)
+            .ToDictionary(node => node, _ => new SyntaxAnnotation());
         if (markers.Count == 0)
         {
             return;
@@ -111,8 +112,11 @@ public sealed class CoreCodeFixProvider : CodeFixProvider
             }
         }
 
-        string? Target(SemanticModel semanticModel, SyntaxNode argument) =>
-            semanticModel.GetSymbolInfo(argument.Parent!.Parent!, token).Symbol?.ToDisplayString();
+        string? Target(SemanticModel semanticModel, SyntaxNode node)
+        {
+            var call = node is ArgumentSyntax ? node.Parent!.Parent! : node;
+            return semanticModel.GetSymbolInfo(call, token).Symbol?.ToDisplayString();
+        }
     }
 
     private static Func<SyntaxNode, SyntaxNode>? GetEdit(string id, SyntaxNode node, SemanticModel model, CancellationToken token)
@@ -191,43 +195,43 @@ public sealed class CoreCodeFixProvider : CodeFixProvider
             return rewritten => value.WithTriviaFrom(rewritten);
         }
 
-        if (id != Conventions.Forward || expression is not InvocationExpressionSyntax invocation ||
-            model.GetOperation(invocation, token) is not IInvocationOperation operation ||
-            Conventions.OmittedTokens(operation).FirstOrDefault() is not { } omitted ||
-            operation.TargetMethod.Parameters.Count(item => Conventions.IsToken(item.Type)) != 1 ||
-            invocation.Expression is MemberBindingExpressionSyntax)
+        if (id != Conventions.Forward ||
+            expression is InvocationExpressionSyntax { Expression: MemberBindingExpressionSyntax } ||
+            expression.ChildNodes().OfType<ArgumentListSyntax>().SingleOrDefault() is not { } list)
+        {
+            return null;
+        }
+
+        var (method, arguments) = Conventions.GetCall(model.GetOperation(expression, token));
+        if (method is null || method.Parameters.Count(item => Conventions.IsToken(item.Type)) != 1 ||
+            Conventions.OmittedTokens(method, arguments).FirstOrDefault() is not { } omitted)
         {
             return null;
         }
 
         var extra = Argument(value).WithNameColon(ParameterName(omitted));
-        var names = ArgumentNames(invocation.ArgumentList, operation);
-        InvocationExpressionSyntax Append(InvocationExpressionSyntax call)
+        var names = ArgumentNames(list, arguments);
+        return rewritten =>
         {
-            var arguments = call.ArgumentList.Arguments;
+            var current = rewritten.ChildNodes().OfType<ArgumentListSyntax>().Single();
+            var updated = current.Arguments;
             foreach (var pair in names)
             {
-                var current = arguments[pair.Key];
-                arguments = arguments.Replace(current, WithName(current, pair.Value));
+                var argument = updated[pair.Key];
+                updated = updated.Replace(argument, WithName(argument, pair.Value));
             }
 
-            return call.WithArgumentList(call.ArgumentList.WithArguments(arguments.Add(extra)));
-        }
-
-        var original = model.GetSymbolInfo(invocation, token).Symbol;
-        var target = model.GetSpeculativeSymbolInfo(invocation.SpanStart, Append(invocation), SpeculativeBindingOption.BindAsExpression).Symbol;
-        return original is not null && SymbolEqualityComparer.Default.Equals(original, target)
-            ? rewritten => Append((InvocationExpressionSyntax)rewritten)
-            : null;
+            return rewritten.ReplaceNode(current, current.WithArguments(updated.Add(extra)));
+        };
     }
 
-    private static Dictionary<int, NameColonSyntax> ArgumentNames(ArgumentListSyntax list, IInvocationOperation operation)
+    private static Dictionary<int, NameColonSyntax> ArgumentNames(ArgumentListSyntax list, ImmutableArray<IArgumentOperation> arguments)
     {
         var names = new Dictionary<int, NameColonSyntax>();
         // Adding a third argument also triggers the named argument convention.
         if (list.Arguments.Count == 2)
         {
-            foreach (var argument in operation.Arguments.Where(item => !item.IsImplicit))
+            foreach (var argument in arguments.Where(item => !item.IsImplicit))
             {
                 var syntax = (ArgumentSyntax)argument.Syntax;
                 if (syntax.NameColon is null)

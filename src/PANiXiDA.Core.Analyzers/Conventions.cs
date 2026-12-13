@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -26,8 +28,16 @@ internal static class Conventions
             _ => null
         }));
 
-    internal static IEnumerable<IParameterSymbol> OmittedTokens(IInvocationOperation call) =>
-        call.TargetMethod.Parameters.Where(parameter => IsToken(parameter.Type) &&
-            !call.Arguments.Any(argument => argument.ArgumentKind == ArgumentKind.Explicit &&
+    internal static (IMethodSymbol? Method, ImmutableArray<IArgumentOperation> Arguments) GetCall(IOperation? operation) =>
+        operation switch
+        {
+            IInvocationOperation call => (call.TargetMethod, call.Arguments),
+            IObjectCreationOperation creation => (creation.Constructor, creation.Arguments),
+            _ => (null, [])
+        };
+
+    internal static IEnumerable<IParameterSymbol> OmittedTokens(IMethodSymbol method, ImmutableArray<IArgumentOperation> arguments) =>
+        method.Parameters.Where(parameter => IsToken(parameter.Type) &&
+            !arguments.Any(argument => argument.ArgumentKind == ArgumentKind.Explicit &&
                 SymbolEqualityComparer.Default.Equals(argument.Parameter, parameter)));
 }

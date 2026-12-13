@@ -13,8 +13,12 @@ namespace PANiXiDA.Core.Analyzers.UnitTests;
 
 internal sealed class ConventionWorkspace : IDisposable
 {
-    private static readonly MetadataReference[] References = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-        .Split(Path.PathSeparator).Select(path => MetadataReference.CreateFromFile(path)).ToArray();
+    private static readonly MetadataReference[] References =
+    [
+        .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator).Select(path => MetadataReference.CreateFromFile(path))
+    ];
+
     private readonly AdhocWorkspace workspace = new();
     private readonly Dictionary<string, ProjectId> projects = [];
 

@@ -26,7 +26,7 @@ public sealed class OptionsTypesTests
             struct ValueOptions { public const string SectionName = ""; }
             interface IOptions { const string SectionName = ""; }
             class GenericOptions<T> { public const string SectionName = ""; }
-            sealed record RecordOptions { public const string SectionName = ""; }
+            public sealed record RecordOptions { public const string SectionName = ""; }
             """;
         using var workspace = new OptionsWorkspace(Application);
         workspace.Add("Wrong.cs", types);

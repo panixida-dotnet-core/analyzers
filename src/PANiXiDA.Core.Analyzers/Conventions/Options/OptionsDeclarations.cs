@@ -22,13 +22,11 @@ internal sealed class OptionsDeclarations
     {
         var declaration = (BaseTypeDeclarationSyntax)context.Node;
         var name = declaration.Identifier.ValueText;
-        if (name.EndsWith(OptionsTypes.Suffix, StringComparison.Ordinal) ||
-            name.EndsWith(OptionsTypes.Suffix + OptionsTypes.ValidatorSuffix, StringComparison.Ordinal))
+        if ((name.EndsWith(OptionsTypes.Suffix, StringComparison.Ordinal) ||
+            name.EndsWith(OptionsTypes.Suffix + OptionsTypes.ValidatorSuffix, StringComparison.Ordinal)) &&
+            context.SemanticModel.GetDeclaredSymbol(declaration, context.CancellationToken) is { } type)
         {
-            if (context.SemanticModel.GetDeclaredSymbol(declaration, context.CancellationToken) is { } type)
-            {
-                declarations.GetOrAdd(type, _ => []).Add(declaration.Identifier.GetLocation());
-            }
+            declarations.GetOrAdd(type, _ => []).Add(declaration.Identifier.GetLocation());
         }
     }
 

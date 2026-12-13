@@ -32,6 +32,8 @@ internal static class CoreRules
     private const string OptionsRequirement = "For '{0}' in '{1}', {2}";
     private const string OptionsDirectoryMessage = "Declare '{0}' in exactly one matching source file at 'Options/{1}/{0}.cs'";
 
+    private static readonly string[] CompilationTags = [WellKnownDiagnosticTags.CompilationEnd];
+
     internal static readonly DiagnosticDescriptor NameArgument = Rule(
         CoreDiagnosticIds.NamedArgument, NameArgumentTitle, NameArgumentMessage);
 
@@ -71,7 +73,7 @@ internal static class CoreRules
 
     private static DiagnosticDescriptor CompilationRule(string id, string title, string message) =>
         new(id, title, message, Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
-            customTags: [WellKnownDiagnosticTags.CompilationEnd]);
+            customTags: CompilationTags);
 
     private static DiagnosticDescriptor Rule(string id, string title, string message) =>
         new(id, title, message, Category, DiagnosticSeverity.Error, isEnabledByDefault: true);

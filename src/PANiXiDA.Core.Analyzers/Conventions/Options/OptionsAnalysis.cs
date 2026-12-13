@@ -11,6 +11,8 @@ namespace PANiXiDA.Core.Analyzers.Conventions.Options;
 
 internal sealed class OptionsAnalysis
 {
+    private const string ExposeOptions =
+        "make the options type and its containing types accessible to a top-level validator in a separate file";
     private const string RegisterDefault = "register the default options with AddOptions<TOptions>()";
     private const string ValidateBuilder = "call ValidateOnStart() on this AddOptions builder";
 
@@ -92,7 +94,11 @@ internal sealed class OptionsAnalysis
         var validators = declarations.Validators(options, fromApplication)
             .Where(candidate => contracts.Validates(candidate, options)).ToArray();
         var assembly = context.Compilation.Assembly.Name;
-        if (validators.Length == 1)
+        if (!OptionsTypes.AccessibleToValidator(options, context.Compilation))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsValidator, location, options, assembly, ExposeOptions));
+        }
+        else if (validators.Length == 1)
         {
             var validator = validators[0];
             var validatorLocation = declarations.First(validator);

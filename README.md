@@ -94,7 +94,7 @@ Directory matching is case-insensitive. A nested folder inside a project does no
 
 These checks apply to concrete classes whose names end in `Options` and that declare their own `public const string SectionName`. Open generic classes and types nested inside them are excluded.
 
-Place the declaration in `Options/<Name>/<Name>Options.cs`. Exactly one file with that name must declare the type. Other partial files may have different names. The top-level `<Name>OptionsValidator` must implement the exact closed `IValidateOptions<TOptions>` and have its own matching file. Keep it in the same namespace and folder as the options except for the Application case below. Other validators may coexist.
+Place the declaration in `Options/<Name>/<Name>Options.cs`. Exactly one file with that name must declare the type. Other partial files may have different names. Make the options type and its containing types accessible from a separate file. The top-level `<Name>OptionsValidator` must implement the exact closed `IValidateOptions<TOptions>` and have its own matching file. Keep it in the same namespace and folder as the options except for the Application case below. Other validators may coexist.
 
 Register the exact `IValidateOptions<TOptions>` and validator pair using the generic `AddSingleton`, `AddScoped` or `AddTransient` methods. Use the default `AddOptions<TOptions>()` overload and call `ValidateOnStart()` on every builder, including named registrations. Keep validation in the same fluent chain. The analyzer recognizes framework configuration and validation steps. It cannot prove what custom helpers, stored builders or runtime container changes do.
 

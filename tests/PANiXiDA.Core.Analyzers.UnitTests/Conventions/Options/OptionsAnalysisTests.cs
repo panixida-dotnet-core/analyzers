@@ -21,6 +21,49 @@ public sealed class OptionsAnalysisTests
         diagnostics.ShouldBeEmpty();
     }
 
+    [Theory(DisplayName = "Locally scoped options must be accessible to a validator in a separate file")]
+    [InlineData("internal", "private")]
+    [InlineData("internal", "private protected")]
+    [InlineData("file", "public")]
+    public async Task InaccessibleNestedOptions(string outer, string nested)
+    {
+        using var workspace = new OptionsWorkspace();
+        workspace.Add(OptionFile, $$"""
+            namespace Settings;
+            {{outer}} class Container
+            {
+                {{nested}} class StoreOptions { public const string SectionName = "Store"; }
+                private class StoreOptionsValidator : IValidateOptions<StoreOptions>
+                {
+                    public ValidateOptionsResult Validate(string name, StoreOptions options) => ValidateOptionsResult.Success;
+                }
+                void Register(IServiceCollection services)
+                {
+                    {{Pair}}
+                    {{Startup}}
+                }
+            }
+            """);
+
+        var diagnostics = await workspace.Analyze();
+
+        diagnostics.ShouldHaveSingleItem().Id.ShouldBe(CoreDiagnosticIds.OptionsValidator);
+        diagnostics.Single().GetMessage().ShouldContain("accessible to a top-level validator");
+    }
+
+    [Fact(DisplayName = "File-local options still require startup registration and a dedicated file")]
+    public async Task FileLocalOptions()
+    {
+        using var workspace = new OptionsWorkspace();
+        workspace.Add("Wrong.cs", OptionType.Replace("public sealed", "file sealed"));
+
+        var diagnostics = await workspace.Analyze();
+
+        diagnostics.Select(d => d.Id).Order().ShouldBe(
+            [CoreDiagnosticIds.OptionsValidator, CoreDiagnosticIds.OptionsStartup, CoreDiagnosticIds.OptionsDirectory]);
+        diagnostics.Single(d => d.Id == CoreDiagnosticIds.OptionsValidator).GetMessage().ShouldContain("accessible to a top-level validator");
+    }
+
     [Fact(DisplayName = "An Application declaration can be checked locally only for its physical source location")]
     public async Task ApplicationWithoutInfrastructure()
     {

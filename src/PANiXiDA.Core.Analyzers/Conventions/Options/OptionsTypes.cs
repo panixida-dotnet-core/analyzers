@@ -19,6 +19,19 @@ internal static class OptionsTypes
     internal static string DirectoryName(INamedTypeSymbol options) =>
         options.Name.Substring(0, options.Name.Length - Suffix.Length);
 
+    internal static bool AccessibleToValidator(INamedTypeSymbol options, Compilation compilation)
+    {
+        for (var type = options; type is not null; type = type.ContainingType)
+        {
+            if (type.IsFileLocal)
+            {
+                return false;
+            }
+        }
+
+        return compilation.IsSymbolAccessibleWithin(options, compilation.Assembly);
+    }
+
     internal static IEnumerable<INamedTypeSymbol> FromApplication(Compilation compilation, CancellationToken token)
     {
         var assembly = compilation.Assembly.Name;
@@ -31,7 +44,7 @@ internal static class OptionsTypes
         foreach (var reference in compilation.SourceModule.ReferencedAssemblySymbols.Where(item => item.Name == sibling))
         {
             var options = FindOptions(reference.GlobalNamespace, token);
-            foreach (var type in options.Where(item => compilation.IsSymbolAccessibleWithin(item, compilation.Assembly)))
+            foreach (var type in options.Where(item => AccessibleToValidator(item, compilation)))
             {
                 yield return type;
             }

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This repository builds PANiXiDA.Core.Analyzers, a development-only NuGet package for C# projects.
+This repository is a reference template for PANiXiDA .NET NuGet packages.
 The goal is to keep package structure, CI, versioning, tests, documentation, and release flow consistent across repositories.
 
 ## Repository layout
@@ -17,7 +17,7 @@ The goal is to keep package structure, CI, versioning, tests, documentation, and
 
 ## Technology baseline
 
-- .NET 10 SDK and tests, .NET Standard 2.0 analyzers and code fixes, Roslyn 5.0
+- .NET 10
 - Nullable enabled
 - Implicit usings enabled
 - Central package management enabled

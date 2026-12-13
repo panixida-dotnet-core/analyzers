@@ -10,6 +10,18 @@ namespace PANiXiDA.Core.Analyzers.CodeFixes.UnitTests.Conventions;
 
 public sealed class CoreCodeFixProviderTests
 {
+    [Fact(DisplayName = "Options checks never add registrations, change startup or move source files automatically")]
+    public void OptionsRequireManualChanges()
+    {
+        var provider = new CoreCodeFixProvider();
+
+        var fixable = provider.FixableDiagnosticIds;
+
+        fixable.ShouldNotContain(CoreDiagnosticIds.OptionsValidator);
+        fixable.ShouldNotContain(CoreDiagnosticIds.OptionsStartup);
+        fixable.ShouldNotContain(CoreDiagnosticIds.OptionsDirectory);
+    }
+
     [Theory(DisplayName = "Fix All edits only requested documents and preserves nested changes")]
     [InlineData(FixAllScope.Document, 2)]
     [InlineData(FixAllScope.Project, 1)]

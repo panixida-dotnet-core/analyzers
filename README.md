@@ -90,6 +90,14 @@ Both the project and the source file must be under an eligible root. The analyze
 
 Directory matching is case-insensitive. A nested folder inside a project does not change its scope. Standalone compilations without project information use the file path.
 
+### Project-wide options checks
+
+A concrete class ending in `Options` with its own `public const string SectionName` needs one matching declaration file at `Options/<Name>/<Name>Options.cs`. Other partial files may have different names. The top-level `<Name>OptionsValidator` needs its own matching file, namespace and folder. Other validators may coexist.
+
+Register the exact `IValidateOptions<TOptions>` and validator pair using the generic `AddSingleton`, `AddScoped` or `AddTransient` methods. Use the default `AddOptions<TOptions>()` overload and call `ValidateOnStart()` on every builder, including named registrations. Keep validation in the same fluent chain. The analyzer recognizes framework configuration and validation steps. It cannot prove what custom helpers, stored builders or runtime container changes do.
+
+Options declared in `<Module>.Application` are validated and registered in `<Module>.Infrastructure`. Place their validator under `<Area>/Options/<Name>` in the corresponding namespace. All other options use their declaring assembly. Build both projects with a direct reference from Infrastructure to Application. Application checks its own source paths. Infrastructure can inspect only visible Application symbols and cannot recover source paths from metadata. A missing project or reference requires a solution-level check.
+
 ## Development
 
 ### Restore

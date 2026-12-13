@@ -10,4 +10,7 @@ internal static class CoreDiagnosticIds
     internal const string Missing = "PANALYZERS006";
     internal const string BlockingAsyncCall = "PANALYZERS007";
     internal const string AsyncVoid = "PANALYZERS008";
+    internal const string OptionsValidator = "PANALYZERS009";
+    internal const string OptionsStartup = "PANALYZERS010";
+    internal const string OptionsDirectory = "PANALYZERS011";
 }

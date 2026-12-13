@@ -34,10 +34,13 @@ internal sealed class AuthorSources
         root = ConfiguredRoot(options);
         if (options.TryGetValue(ProjectDirectory, out var project))
         {
+            ProjectPath = Normalize(project).TrimEnd(Separator);
             root ??= ProjectRoot(Normalize(project));
             excludedProject = GetScope(project) == SourceScope.Excluded;
         }
     }
+
+    internal string? ProjectPath { get; }
 
     internal SourceScope For(SyntaxTree tree) =>
         excludedProject ? SourceScope.Excluded : scopes.GetOrAdd(tree, file => GetScope(file.FilePath));

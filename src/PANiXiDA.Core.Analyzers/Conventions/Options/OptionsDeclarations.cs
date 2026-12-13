@@ -18,6 +18,8 @@ internal sealed class OptionsDeclarations
 
     internal IEnumerable<INamedTypeSymbol> Options => declarations.Keys.Where(OptionsTypes.IsConfiguration);
 
+    internal bool Contains(INamedTypeSymbol type) => declarations.ContainsKey(type);
+
     internal void Collect(SyntaxNodeAnalysisContext context)
     {
         var declaration = (BaseTypeDeclarationSyntax)context.Node;

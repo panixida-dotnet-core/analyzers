@@ -65,6 +65,18 @@ internal sealed class OptionsAnalysis
         }
 
         var compilation = context.Compilation;
+        foreach (var (options, call) in registrations.Unvalidated)
+        {
+            if (SymbolEqualityComparer.Default.Equals(options.ContainingAssembly, compilation.Assembly) &&
+                !declarations.Contains(options))
+            {
+                continue;
+            }
+
+            context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsStartup, call, options,
+                compilation.Assembly.Name, ValidateBuilder));
+        }
+
         var application = compilation.Assembly.Name.EndsWith(OptionsTypes.Application, StringComparison.Ordinal);
         foreach (var options in declarations.Options)
         {
@@ -118,11 +130,6 @@ internal sealed class OptionsAnalysis
         if (!registrations.HasDefault(options))
         {
             context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsStartup, location, options, assembly, RegisterDefault));
-        }
-
-        foreach (var call in registrations.Unvalidated(options))
-        {
-            context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsStartup, call, options, assembly, ValidateBuilder));
         }
     }
 

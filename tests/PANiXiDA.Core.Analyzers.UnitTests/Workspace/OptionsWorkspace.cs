@@ -8,6 +8,7 @@ namespace PANiXiDA.Core.Analyzers.UnitTests.Workspace;
 internal sealed class OptionsWorkspace : IDisposable
 {
     internal const string Application = "Shop.Application";
+    internal const string Host = "Shop.Host";
     internal const string Infrastructure = "Shop.Infrastructure";
     internal const string OptionFile = "Options/Store/StoreOptions.cs";
     internal const string ValidatorFile = "Options/Store/StoreOptionsValidator.cs";

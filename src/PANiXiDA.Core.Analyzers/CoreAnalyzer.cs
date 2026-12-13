@@ -55,8 +55,12 @@ public sealed class CoreAnalyzer : DiagnosticAnalyzer
 
         switch (context.Node)
         {
-            case ArgumentListSyntax arguments when scope == SourceScope.Production:
-                AnalyzeArguments(context, arguments);
+            case ArgumentListSyntax arguments:
+                if (scope == SourceScope.Production)
+                {
+                    AnalyzeArguments(context, arguments);
+                }
+
                 break;
             case IdentifierNameSyntax identifier:
                 AnalyzeProperty(context, identifier, scope);
@@ -67,8 +71,9 @@ public sealed class CoreAnalyzer : DiagnosticAnalyzer
             case ParameterSyntax parameter:
                 AnalyzeParameter(context, parameter);
                 break;
-            case ExpressionSyntax expression when expression.IsKind(SyntaxKind.DefaultLiteralExpression) ||
-                                                 expression is DefaultExpressionSyntax:
+            default:
+                // The remaining registered nodes are default literals and typed defaults.
+                var expression = (ExpressionSyntax)context.Node;
                 var info = context.SemanticModel.GetTypeInfo(expression, context.CancellationToken);
                 if (Conventions.IsToken(info.ConvertedType) || Conventions.IsToken(info.Type))
                 {
@@ -81,9 +86,7 @@ public sealed class CoreAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeArguments(SyntaxNodeAnalysisContext context, ArgumentListSyntax list)
     {
-        if (list.Parent is not (InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax
-            or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax) ||
-            list.Parent is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" } })
+        if (list.Parent is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" } })
         {
             return;
         }
@@ -95,10 +98,11 @@ public sealed class CoreAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var info = context.SemanticModel.GetSymbolInfo(list.Parent, context.CancellationToken);
+        var info = context.SemanticModel.GetSymbolInfo(list.Parent!, context.CancellationToken);
         var method = info.Symbol as IMethodSymbol ??
             (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] as IMethodSymbol : null);
-        if (method?.ContainingType?.SpecialType == SpecialType.System_String ||
+        if (context.SemanticModel.GetOperation(list.Parent!, context.CancellationToken) is IFunctionPointerInvocationOperation ||
+            method?.ContainingType is { SpecialType: SpecialType.System_String } ||
             method?.Parameters.Any(parameter => parameter.IsParams) == true)
         {
             return;
@@ -136,11 +140,15 @@ public sealed class CoreAnalyzer : DiagnosticAnalyzer
         }
         else if (scope == SourceScope.Production &&
                  property.ContainingType.ToDisplayString() is "System.DateTime" or "System.DateTimeOffset" &&
-                 !(property.Name == "UtcNow" && identifier.Ancestors().OfType<ConstructorDeclarationSyntax>().Any()))
+                 !(property.Name == "UtcNow" && IsDirectConstructorRead(identifier)))
         {
             context.ReportDiagnostic(Diagnostic.Create(UseUtc, access.GetLocation(), access));
         }
     }
+
+    private static bool IsDirectConstructorRead(IdentifierNameSyntax identifier) =>
+        identifier.Ancestors().FirstOrDefault(node => node is BaseMethodDeclarationSyntax
+            or LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax) is ConstructorDeclarationSyntax;
 
     private static void AnalyzeCall(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation, SourceScope scope)
     {

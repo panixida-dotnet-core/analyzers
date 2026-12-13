@@ -28,6 +28,6 @@ internal static class Conventions
 
     internal static IEnumerable<IParameterSymbol> OmittedTokens(IInvocationOperation call) =>
         call.TargetMethod.Parameters.Where(parameter => IsToken(parameter.Type) &&
-            !call.Arguments.Any(argument => !argument.IsImplicit &&
+            !call.Arguments.Any(argument => argument.ArgumentKind == ArgumentKind.Explicit &&
                 SymbolEqualityComparer.Default.Equals(argument.Parameter, parameter)));
 }

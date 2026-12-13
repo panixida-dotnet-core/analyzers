@@ -59,7 +59,12 @@ internal sealed class ConventionWorkspace : IDisposable
 
     internal static async Task<Solution> FixAllAsync(Document document, string id, FixAllScope scope)
     {
-        var context = new FixAllContext(document, new CoreCodeFixProvider(), scope, id, [id], new Diagnostics(), Token);
+        return await FixAllAsync(document, [id], id, scope);
+    }
+
+    internal static async Task<Solution> FixAllAsync(Document document, string[] ids, string? key, FixAllScope scope)
+    {
+        var context = new FixAllContext(document, new CoreCodeFixProvider(), scope, key, ids, new Diagnostics(), Token);
         var action = await context.CodeFixProvider.GetFixAllProvider()!.GetFixAsync(context);
         return await ApplyAsync(action.ShouldNotBeNull());
     }

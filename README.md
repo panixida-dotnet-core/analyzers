@@ -39,15 +39,15 @@ All six diagnostics are enabled as errors. **Production** covers authored C# und
 
 ### Arguments and time
 
-PCORE001 includes explicit and target-typed object creation, primary constructor base calls and `this(...)` or `base(...)` initializers. Casts, parentheses and null-forgiving operators do not hide ambiguous literals. Calls on `System.String`, methods with a `params` parameter and `nameof` are exempt. A dynamic or unresolved call may lack a parameter name for a fix.
+PCORE001 includes explicit and target-typed object creation, primary constructor base calls and `this(...)` or `base(...)` initializers. Casts, parentheses and null-forgiving operators do not hide ambiguous literals. Calls on `System.String`, methods with a `params` parameter, function-pointer invocations and `nameof` are exempt. Fix All rechecks overload resolution after combining argument names. A dynamic or unresolved call may lack a parameter name for a fix.
 
-PCORE002 rejects `DateTime.Now`, `DateTime.Today`, `DateTimeOffset.Now` and `TimeProvider.GetLocalNow()` even in constructors. Decide explicitly how local calendar and time-zone requirements translate to UTC. Prefer an injected provider when the clock should be controllable in tests.
+PCORE002 rejects `DateTime.Now`, `DateTime.Today`, `DateTimeOffset.Now` and `TimeProvider.GetLocalNow()` even in constructors. A lambda, anonymous method or local function inside a constructor has its own time-access rules. Decide explicitly how local calendar and time-zone requirements translate to UTC. Prefer an injected provider when the clock should be controllable in tests.
 
 ### Cancellation and callbacks
 
 PCORE004 covers methods, explicit constructors, local functions, lambdas and anonymous methods. A reference must bind to the parameter, including uses captured in nested functions. Overrides, implicit and explicit interface implementations and declarations without a body are exempt from the unused-parameter check. The calls inside them still participate in PCORE005 and PCORE006.
 
-The compiler-selected overload determines which arguments are required. For example, `Task.Delay(100)` selects a tokenless overload. An alternative overload accepting a token does not trigger these rules. Parameters, locals, fields and properties of type `CancellationToken` in Roslyn's symbol lookup count as available. A supplied sentinel is handled by PCORE003 independently.
+The compiler-selected overload determines which arguments are required. For example, `Task.Delay(100)` selects a tokenless overload. An alternative overload accepting a token does not trigger these rules. Parameters, locals, fields and properties of type `CancellationToken` in Roslyn's symbol lookup count as available. An extension method receiver already supplies its parameter. A supplied sentinel is handled by PCORE003 independently.
 
 For a missing token, update the operation's caller first, then its callers until reaching an entry point that owns a real cancellation source. Check interface declarations and implementations together. For a fixed callback signature, pass an appropriate captured or owner-provided token where possible. The analyzer checks each bound invocation independently. A required parameter also makes any missing arguments at upstream calls a compiler error.
 

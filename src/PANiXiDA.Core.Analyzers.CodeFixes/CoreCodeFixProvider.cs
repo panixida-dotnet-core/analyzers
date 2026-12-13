@@ -28,8 +28,7 @@ public sealed class CoreCodeFixProvider : CodeFixProvider
     // The CLI can request a single ID with a null or unrelated action key.
     // IDE scopes can include all provider IDs and specify one action by key.
     private static bool Matches(FixAllContext context, Diagnostic item) =>
-        context.DiagnosticIds.Contains(item.Id) &&
-        (context.DiagnosticIds.Count == 1 || context.CodeActionEquivalenceKey is null || context.CodeActionEquivalenceKey == item.Id);
+        context.DiagnosticIds.Count == 1 || context.CodeActionEquivalenceKey is null || context.CodeActionEquivalenceKey == item.Id;
 
     /// <inheritdoc />
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
@@ -77,6 +76,7 @@ public sealed class CoreCodeFixProvider : CodeFixProvider
             }
         }
 
+        await CheckNamedArgumentsAsync(document, model, root, edits, token).ConfigureAwait(false);
         if (edits.Count == 0)
         {
             return null;
@@ -85,6 +85,34 @@ public sealed class CoreCodeFixProvider : CodeFixProvider
         // Apply nested edits from the inside out, retaining rewritten child nodes.
         var changed = root.ReplaceNodes(edits.Keys, (original, rewritten) => edits[original](rewritten));
         return document.WithSyntaxRoot(changed);
+    }
+
+    // Adding names can make an overload with reordered parameters applicable. Rebind
+    // the combined edits once per document, including target-typed new and base calls.
+    private static async Task CheckNamedArgumentsAsync(Document document, SemanticModel model, SyntaxNode root,
+        Dictionary<SyntaxNode, Func<SyntaxNode, SyntaxNode>> edits, CancellationToken token)
+    {
+        var markers = edits.Keys.OfType<ArgumentSyntax>().ToDictionary(argument => argument, _ => new SyntaxAnnotation());
+        if (markers.Count == 0)
+        {
+            return;
+        }
+
+        var proposed = root.ReplaceNodes(markers.Keys, (original, updated) =>
+            edits[original](updated).WithAdditionalAnnotations(markers[original]));
+        var updatedModel = (await document.WithSyntaxRoot(proposed).GetSemanticModelAsync(token).ConfigureAwait(false))!;
+        var updatedRoot = await updatedModel.SyntaxTree.GetRootAsync(token).ConfigureAwait(false);
+        foreach (var marker in markers)
+        {
+            var updated = updatedRoot.GetAnnotatedNodes(marker.Value).Single();
+            if (Target(model, marker.Key) != Target(updatedModel, updated))
+            {
+                edits.Remove(marker.Key);
+            }
+        }
+
+        string? Target(SemanticModel semanticModel, SyntaxNode argument) =>
+            semanticModel.GetSymbolInfo(argument.Parent!.Parent!, token).Symbol?.ToDisplayString();
     }
 
     private static Func<SyntaxNode, SyntaxNode>? GetEdit(string id, SyntaxNode node, SemanticModel model, CancellationToken token)
@@ -125,8 +153,10 @@ public sealed class CoreCodeFixProvider : CodeFixProvider
         }
 
         return version >= LanguageVersion.CSharp14 ||
-            !argument.Ancestors().OfType<LambdaExpressionSyntax>().Any(lambda =>
-                model.GetTypeInfo(lambda, token).ConvertedType is INamedTypeSymbol { Name: "Expression" });
+            !argument.Ancestors().OfType<LambdaExpressionSyntax>()
+                .Select(lambda => model.GetTypeInfo(lambda, token).ConvertedType)
+                .OfType<INamedTypeSymbol>()
+                .Any(type => type.Name == "Expression");
     }
 
     private static bool HasInferredName(ExpressionSyntax expression)
@@ -171,7 +201,7 @@ public sealed class CoreCodeFixProvider : CodeFixProvider
         }
 
         var extra = Argument(value).WithNameColon(ParameterName(omitted));
-        var names = ArgumentNames(invocation.ArgumentList, model, token);
+        var names = ArgumentNames(invocation.ArgumentList, operation);
         InvocationExpressionSyntax Append(InvocationExpressionSyntax call)
         {
             var arguments = call.ArgumentList.Arguments;
@@ -191,17 +221,18 @@ public sealed class CoreCodeFixProvider : CodeFixProvider
             : null;
     }
 
-    private static Dictionary<int, NameColonSyntax> ArgumentNames(ArgumentListSyntax list, SemanticModel model, CancellationToken token)
+    private static Dictionary<int, NameColonSyntax> ArgumentNames(ArgumentListSyntax list, IInvocationOperation operation)
     {
         var names = new Dictionary<int, NameColonSyntax>();
         // Adding a third argument also triggers the named argument convention.
         if (list.Arguments.Count == 2)
         {
-            foreach (var argument in list.Arguments)
+            foreach (var argument in operation.Arguments.Where(item => !item.IsImplicit))
             {
-                if (argument.NameColon is null && model.GetOperation(argument, token) is IArgumentOperation { Parameter: { IsParams: false } parameter })
+                var syntax = (ArgumentSyntax)argument.Syntax;
+                if (syntax.NameColon is null)
                 {
-                    names.Add(list.Arguments.IndexOf(argument), ParameterName(parameter));
+                    names.Add(list.Arguments.IndexOf(syntax), ParameterName(argument.Parameter!));
                 }
             }
         }

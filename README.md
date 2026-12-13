@@ -60,7 +60,7 @@ Diagnostics in the `PAnalyzers` category are errors by default. To make this pol
 dotnet_analyzer_diagnostic.category-PAnalyzers.severity = error
 ```
 
-See the lists of [released rules](src/PANiXiDA.Core.Analyzers/AnalyzerReleases.Shipped.md) and [new rules](src/PANiXiDA.Core.Analyzers/AnalyzerReleases.Unshipped.md) for diagnostic IDs, descriptions, and default severities.
+See the lists of [released rules](src/PANiXiDA.Core.Analyzers/AnalyzerReleases.Shipped.md) and [new rules](src/PANiXiDA.Core.Analyzers/AnalyzerReleases.Unshipped.md) for diagnostic IDs, descriptions, and default severities. See the [rule documentation](docs/rules) for examples and analysis limits.
 
 ## Basic Usage
 

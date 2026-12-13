@@ -7,4 +7,4 @@ PANALYZERS002 | PAnalyzers | Error | Read current UTC time through TimeProvider
 PANALYZERS003 | PAnalyzers | Error | Avoid cancellation token sentinels
 PANALYZERS004 | PAnalyzers | Error | Use declared cancellation tokens
 PANALYZERS005 | PAnalyzers | Error | Forward available cancellation tokens
-PANALYZERS006 | PAnalyzers | Error | Propagate cancellation from the entry point
+PANALYZERS006 | PAnalyzers | Error | Forward tokens traceable to the caller or a framework entry point

@@ -36,8 +36,12 @@ public sealed class CancellationTokenForwardingTests
 
         var diagnostics = await Analyze(code);
 
-        diagnostics.Select(item => item.Id).ShouldBe([CoreDiagnosticIds.Sentinel, CoreDiagnosticIds.Sentinel, CoreDiagnosticIds.Forward, CoreDiagnosticIds.Forward, CoreDiagnosticIds.Forward]);
-        diagnostics[3].GetMessage().ShouldEndWith(" a");
+        diagnostics.Count(item => item.Id == CoreDiagnosticIds.Sentinel).ShouldBe(2);
+        var omitted = diagnostics.Where(item => item.Id == CoreDiagnosticIds.Forward).ToArray();
+        omitted.Length.ShouldBe(3);
+        omitted[1].GetMessage().ShouldEndWith(" a");
+        diagnostics.Where(item => item.Id == CoreDiagnosticIds.Missing).Select(Text)
+            .ShouldBe(["Both(b: Field)", "Both(b: Field, a: Field)"]);
     }
 
     [Fact(DisplayName = "Missing tokens propagate at each omitted boundary including interface implementations and callbacks")]

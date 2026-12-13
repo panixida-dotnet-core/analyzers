@@ -19,8 +19,8 @@ internal sealed class BlockingAsyncCalls
     internal BlockingAsyncCalls(Compilation compilation)
     {
         AddMembers(typeof(Task), nameof(Task.Wait));
-        AddMembers(typeof(Task<>), nameof(Task<int>.Result));
-        AddMembers(typeof(ValueTask<>), nameof(ValueTask<int>.Result));
+        AddMembers(typeof(Task<>), nameof(Task<>.Result));
+        AddMembers(typeof(ValueTask<>), nameof(ValueTask<>.Result));
         AddAwaiter(typeof(TaskAwaiter));
         AddAwaiter(typeof(TaskAwaiter<>));
         AddAwaiter(typeof(ValueTaskAwaiter));

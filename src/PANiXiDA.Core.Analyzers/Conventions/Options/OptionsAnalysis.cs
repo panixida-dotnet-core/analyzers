@@ -87,7 +87,16 @@ internal sealed class OptionsAnalysis
                     OptionsTypes.DirectoryName(options)));
             }
 
-            if (!application)
+            if (application)
+            {
+                var infrastructure = ApplicationOptionsValidatorScope.RegistrationAssembly(compilation.Assembly.Name);
+                if (!ApplicationOptionsValidatorScope.IsAccessible(compilation, options, infrastructure))
+                {
+                    context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsValidator, location, options,
+                        infrastructure, ExposeOptions));
+                }
+            }
+            else
             {
                 CheckRegistration(context, options, location, fromApplication: false);
             }
@@ -109,6 +118,12 @@ internal sealed class OptionsAnalysis
         if (!OptionsTypes.AccessibleToValidator(options, context.Compilation))
         {
             context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsValidator, location, options, assembly, ExposeOptions));
+        }
+        else if (fromApplication && ApplicationOptionsValidatorScope.CountNamesakes(context.Compilation.Assembly, options) is > 1 and var count)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsValidator, location, options, assembly,
+                $"declare exactly one top-level '{options.Name}{OptionsTypes.ValidatorSuffix}' " +
+                $"in the expected namespaces (found {count})"));
         }
         else if (validators.Length == 1)
         {

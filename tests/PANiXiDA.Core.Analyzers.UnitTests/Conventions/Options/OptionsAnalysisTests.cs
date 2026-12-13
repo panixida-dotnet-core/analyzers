@@ -163,7 +163,7 @@ public sealed class OptionsAnalysisTests
         diagnostics.Select(d => d.Id).Order().ShouldBe([CoreDiagnosticIds.OptionsValidator, CoreDiagnosticIds.OptionsStartup]);
     }
 
-    [Fact(DisplayName = "Namesake Application options are paired by their exact closed validator contracts")]
+    [Fact(DisplayName = "Namesake Application options cannot bypass validator name uniqueness")]
     public async Task NamesakeApplications()
     {
         using var application = new OptionsWorkspace(Application);
@@ -184,7 +184,8 @@ public sealed class OptionsAnalysisTests
 
         var diagnostics = await infrastructure.Analyze();
 
-        diagnostics.ShouldBeEmpty();
+        diagnostics.Length.ShouldBe(2);
+        diagnostics.ShouldAllBe(d => d.Id == CoreDiagnosticIds.OptionsValidator && d.GetMessage().Contains("found 2"));
     }
 
     [Theory(DisplayName = "External startup checks only apply to authored production registrations")]

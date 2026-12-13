@@ -53,6 +53,8 @@ With Central Package Management, pin the version in `Directory.Packages.props`. 
 
 The package enables diagnostics automatically for C# files under `src/`. Some checks also apply to `tests/` and `tools/`. The analyzer skips generated code and directories named `bin`, `obj`, `Generated`, or `Migrations`.
 
+Application options must be accessible from their module’s Infrastructure project. Each options type needs one top-level validator of the expected name across its `<Area>/Options/<Name>` namespaces. Generated validator declarations count toward uniqueness, but diagnostics are reported on authored code.
+
 Diagnostics in the `PAnalyzers` category are errors by default. To make this policy explicit, add the following setting to the repository's `.editorconfig`.
 
 ```ini

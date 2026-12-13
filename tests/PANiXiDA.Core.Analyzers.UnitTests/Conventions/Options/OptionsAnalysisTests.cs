@@ -186,4 +186,36 @@ public sealed class OptionsAnalysisTests
 
         diagnostics.ShouldBeEmpty();
     }
+
+    [Theory(DisplayName = "External startup checks only apply to authored production registrations")]
+    [InlineData("tests", "Services.cs")]
+    [InlineData("tools", "Services.cs")]
+    [InlineData("src", "Generated/Services.cs")]
+    [InlineData("src", "Migrations/Services.cs")]
+    [InlineData("src", "bin/Services.cs")]
+    [InlineData("src", "obj/Services.cs")]
+    [InlineData("src", "Services.g.cs")]
+    public async Task ExcludedExternalRegistration(string scope, string file)
+    {
+        using var application = new OptionsWorkspace(Application);
+        application.WithOptions();
+        using var host = new OptionsWorkspace(Host, scope);
+        await host.Reference(application);
+        host.Register("services.AddOptions<StoreOptions>();", file);
+
+        var diagnostics = await host.Analyze();
+
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A locally excluded options declaration stays outside the startup convention")]
+    public async Task ExcludedLocalDeclaration()
+    {
+        using var workspace = new OptionsWorkspace();
+        workspace.Add("Generated/" + OptionFile, OptionType).Register("services.AddOptions<StoreOptions>();");
+
+        var diagnostics = await workspace.Analyze();
+
+        diagnostics.ShouldBeEmpty();
+    }
 }

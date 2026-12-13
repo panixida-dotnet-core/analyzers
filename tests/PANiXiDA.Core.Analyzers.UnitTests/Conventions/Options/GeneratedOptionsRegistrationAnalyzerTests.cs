@@ -78,11 +78,29 @@ public sealed class GeneratedOptionsRegistrationAnalyzerTests
         owner.WithOptions();
         using var host = new OptionsWorkspace(Host, scope);
         await host.Reference(owner);
-        host.Register(Registration + ";", file);
+        host.WithProjectDirectory().Register(Registration + ";", file);
 
         var diagnostics = await host.Analyze();
 
         diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "Linked generated files are checked by their physical path relative to the production root")]
+    [InlineData("../Shared/Services.g.cs", true)]
+    [InlineData("../../Outside/Services.g.cs", false)]
+    [InlineData("../../tests/Services.g.cs", false)]
+    [InlineData("../../src/Other/Services.g.cs", true)]
+    public async Task LinkedDocument(string path, bool included)
+    {
+        using var owner = new OptionsWorkspace(Application);
+        owner.WithOptions();
+        using var host = new OptionsWorkspace(Host);
+        await host.Reference(owner);
+        host.WithProjectDirectory().Register(Registration + ";", path);
+
+        var diagnostics = await host.Analyze();
+
+        diagnostics.Select(d => d.Id).ShouldBe(included ? [CoreDiagnosticIds.OptionsStartup] : Array.Empty<string>());
     }
 
     [Fact(DisplayName = "Generated code in the registration assembly cannot satisfy or duplicate the owner checks")]
@@ -126,6 +144,24 @@ public sealed class GeneratedOptionsRegistrationAnalyzerTests
                 """);
 
         var diagnostics = await owner.Analyze();
+
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A virtual generator hint containing src is not a physical project document")]
+    public async Task VirtualGeneratorHint()
+    {
+        using var workspace = new ConventionWorkspace();
+        var project = workspace.Add("""
+            using Microsoft.Extensions.DependencyInjection;
+            public class StoreOptions { public const string SectionName = "Store"; }
+            class Services
+            {
+                void Register(IServiceCollection services) => services.AddOptions<StoreOptions>();
+            }
+            """, "Generator/Output/src/Services.g.cs").Project.WithAssemblyName(Application);
+
+        var diagnostics = await ConventionWorkspace.AnalyzeAsync(project);
 
         diagnostics.ShouldBeEmpty();
     }

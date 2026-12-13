@@ -26,7 +26,7 @@ public sealed class GeneratedOptionsRegistrationAnalyzer : DiagnosticAnalyzer
             var contracts = new OptionsContracts(start.Compilation);
             start.RegisterOperationAction(operationContext =>
             {
-                if (!operationContext.IsGeneratedCode || scope.For(operationContext.Operation.Syntax.SyntaxTree) != SourceScope.Production)
+                if (!operationContext.IsGeneratedCode)
                 {
                     return;
                 }
@@ -35,6 +35,7 @@ public sealed class GeneratedOptionsRegistrationAnalyzer : DiagnosticAnalyzer
                 var assembly = operationContext.Compilation.Assembly;
                 if (contracts.RegisteredOptions(call.TargetMethod) is { } options &&
                     OptionsTypes.IsExternalRegistration(options, assembly) &&
+                    scope.IsProductionDocument(call.Syntax.SyntaxTree.FilePath) &&
                     !OptionsRegistrations.HasStartupValidation(contracts, call))
                 {
                     operationContext.ReportDiagnostic(OptionsAnalysis.MissingStartupValidation(

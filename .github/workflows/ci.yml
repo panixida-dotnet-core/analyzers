@@ -12,8 +12,6 @@ permissions:
 jobs:
     format:
         uses: PANiXiDA-Infrastructure/ci-cd/.github/workflows/dotnet-format.yml@main
-        with:
-          build-before-format: true
         secrets:
           registry-user: ${{ secrets.REGISTRY_USER }}
           registry-token: ${{ secrets.REGISTRY_TOKEN }}
@@ -28,7 +26,7 @@ jobs:
         needs: tests
         uses: PANiXiDA-Infrastructure/ci-cd/.github/workflows/dotnet-sonar.yml@main
         with:
-          project-key: ${{ vars.SONAR_PROJECT_KEY || 'panixida-dotnet-core-analyzers' }}
+          project-key: ${{ vars.SONAR_PROJECT_KEY }}
         secrets:
           sonar-token: ${{ secrets.SONAR_TOKEN }}
           registry-user: ${{ secrets.REGISTRY_USER }}

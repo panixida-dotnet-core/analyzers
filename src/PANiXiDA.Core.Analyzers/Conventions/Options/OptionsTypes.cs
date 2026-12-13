@@ -11,8 +11,8 @@ internal static class OptionsTypes
     private const string Section = "SectionName";
 
     internal static bool IsConfiguration(INamedTypeSymbol type) =>
-        type is { TypeKind: TypeKind.Class, IsAbstract: false } &&
-        type.MetadataName.EndsWith(Suffix, StringComparison.Ordinal) &&
+        type is { TypeKind: TypeKind.Class, IsAbstract: false, IsGenericType: false } &&
+        type.Name.EndsWith(Suffix, StringComparison.Ordinal) &&
         type.GetMembers(Section).OfType<IFieldSymbol>().Any(field =>
             field is { DeclaredAccessibility: Accessibility.Public, IsConst: true, Type.SpecialType: SpecialType.System_String });
 

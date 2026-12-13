@@ -104,4 +104,27 @@ public sealed class OptionsTypesTests
             ? [CoreDiagnosticIds.OptionsValidator, CoreDiagnosticIds.OptionsStartup]
             : Array.Empty<string>());
     }
+
+    [Fact(DisplayName = "Open containing types cannot require a registration for a nested options declaration")]
+    public async Task GenericContainer()
+    {
+        using var workspace = new OptionsWorkspace();
+        workspace.Add(OptionFile, """
+            namespace Settings;
+            public class Outer<T>
+            {
+                public class Inner
+                {
+                    public class StoreOptions { public const string SectionName = "Store"; }
+                }
+            }
+            """)
+            .Add(ValidatorFile, ValidatorType.Replace("StoreOptions>", "Outer<int>.Inner.StoreOptions>")
+                .Replace("StoreOptions options", "Outer<int>.Inner.StoreOptions options"))
+            .Register((Pair + Startup).Replace("StoreOptions>", "Outer<int>.Inner.StoreOptions>"));
+
+        var diagnostics = await workspace.Analyze();
+
+        diagnostics.ShouldBeEmpty();
+    }
 }

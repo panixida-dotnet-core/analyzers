@@ -41,6 +41,10 @@ internal sealed class OptionsContracts
     internal bool IsValidator(INamedTypeSymbol type) =>
         SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, validator);
 
+    internal bool Validates(INamedTypeSymbol implementation, INamedTypeSymbol options) =>
+        implementation.AllInterfaces.Any(type => IsValidator(type) &&
+            SymbolEqualityComparer.Default.Equals(type.TypeArguments[0], options));
+
     internal bool IsServiceRegistration(IMethodSymbol method) =>
         method is { Arity: 2, Name: "AddScoped" or "AddSingleton" or "AddTransient" } &&
         SymbolEqualityComparer.Default.Equals(method.ContainingType, services);

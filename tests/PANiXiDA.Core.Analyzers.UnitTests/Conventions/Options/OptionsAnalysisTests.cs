@@ -119,4 +119,28 @@ public sealed class OptionsAnalysisTests
 
         diagnostics.Select(d => d.Id).Order().ShouldBe([CoreDiagnosticIds.OptionsValidator, CoreDiagnosticIds.OptionsStartup]);
     }
+
+    [Fact(DisplayName = "Namesake Application options are paired by their exact closed validator contracts")]
+    public async Task NamesakeApplications()
+    {
+        using var application = new OptionsWorkspace(Application);
+        application.WithOptions().Add("Billing/" + OptionFile, OptionType.Replace("Settings", "Billing"));
+        using var infrastructure = new OptionsWorkspace(Infrastructure);
+        await infrastructure.Reference(application);
+        const string billingNamespace = "Shop.Infrastructure.Billing.Options.Store";
+        infrastructure.InfrastructureValidator()
+            .Add("Billing/" + ValidatorFile, ValidatorType.Replace("namespace Settings;", $"namespace {billingNamespace};")
+                .Replace("StoreOptions>", "global::Billing.StoreOptions>")
+                .Replace("StoreOptions options", "global::Billing.StoreOptions options"))
+            .Register($$"""
+                services.AddSingleton<IValidateOptions<StoreOptions>, {{InfrastructureNamespace}}.StoreOptionsValidator>();
+                services.AddSingleton<IValidateOptions<Billing.StoreOptions>, {{billingNamespace}}.StoreOptionsValidator>();
+                services.AddOptions<StoreOptions>().ValidateOnStart();
+                services.AddOptions<Billing.StoreOptions>().ValidateOnStart();
+                """);
+
+        var diagnostics = await infrastructure.Analyze();
+
+        diagnostics.ShouldBeEmpty();
+    }
 }

@@ -89,7 +89,8 @@ internal sealed class OptionsAnalysis
     private void CheckRegistration(CompilationAnalysisContext context, INamedTypeSymbol options, Location location,
         bool fromApplication)
     {
-        var validators = declarations.Validators(options, fromApplication).ToArray();
+        var validators = declarations.Validators(options, fromApplication)
+            .Where(candidate => contracts.Validates(candidate, options)).ToArray();
         var assembly = context.Compilation.Assembly.Name;
         if (validators.Length == 1)
         {
@@ -104,7 +105,8 @@ internal sealed class OptionsAnalysis
         else
         {
             context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsValidator, location, options, assembly,
-                $"declare exactly one top-level '{options.Name}{OptionsTypes.ValidatorSuffix}' in the expected namespace (found {validators.Length})"));
+                $"declare exactly one top-level '{options.Name}{OptionsTypes.ValidatorSuffix}' " +
+                $"implementing IValidateOptions<{options}> in the expected namespace (found {validators.Length})"));
         }
 
         if (!registrations.HasDefault(options))
@@ -127,12 +129,7 @@ internal sealed class OptionsAnalysis
             Report($"declare '{validator.Name}.cs' in {expected}");
         }
 
-        if (!validator.AllInterfaces.Any(type => contracts.IsValidator(type) &&
-            SymbolEqualityComparer.Default.Equals(type.TypeArguments[0], options)))
-        {
-            Report($"implement IValidateOptions<{options.Name}> on '{validator.Name}'");
-        }
-        else if (!registrations.HasValidator(options, validator))
+        if (!registrations.HasValidator(options, validator))
         {
             Report($"register '{validator.Name}' for IValidateOptions<{options.Name}>");
         }

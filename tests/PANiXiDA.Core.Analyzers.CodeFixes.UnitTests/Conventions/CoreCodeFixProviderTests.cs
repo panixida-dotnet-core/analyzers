@@ -71,6 +71,8 @@ public sealed class CoreCodeFixProviderTests
     [InlineData(CoreDiagnosticIds.Forward, "void M(Stream s, CancellationToken ct) { Action a = static () => s_static.ReadAsync(Memory<byte>.Empty); } static Stream s_static;")]
     [InlineData(CoreDiagnosticIds.Unused, "void M(CancellationToken t) {}")]
     [InlineData(CoreDiagnosticIds.Missing, "void M(Stream s) => _ = s.ReadAsync(Memory<byte>.Empty);")]
+    [InlineData(CoreDiagnosticIds.BlockingAsyncCall, "async Task M(Task task) { await Task.Yield(); task.Wait(); }")]
+    [InlineData(CoreDiagnosticIds.AsyncVoid, "async void M() => await Task.Yield();")]
     public async Task UnsafeEdit(string id, string member)
     {
         using var workspace = new ConventionWorkspace();
@@ -80,7 +82,7 @@ public sealed class CoreCodeFixProviderTests
         var actions = await ActionsAsync(document, diagnostic);
 
         actions.ShouldBeEmpty();
-        if (id is CoreDiagnosticIds.Unused or CoreDiagnosticIds.Missing)
+        if (id is CoreDiagnosticIds.Unused or CoreDiagnosticIds.Missing or CoreDiagnosticIds.BlockingAsyncCall or CoreDiagnosticIds.AsyncVoid)
         {
             new CoreCodeFixProvider().FixableDiagnosticIds.ShouldNotContain(id);
         }

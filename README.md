@@ -78,7 +78,7 @@ dotnet format --verify-no-changes --severity warn --no-restore
 dotnet build --no-restore
 ```
 
-The build also catches errors that require a manual decision. For example, the code fix provider skips changes that would select another overload or require a new method signature.
+Some diagnostics require a manual decision. The code fix provider skips changes that could alter overload selection, method signatures, exception handling, or cancellation and timeout behavior.
 
 ## Configuration
 

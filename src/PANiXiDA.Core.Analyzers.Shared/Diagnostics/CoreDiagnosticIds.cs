@@ -8,4 +8,6 @@ internal static class CoreDiagnosticIds
     internal const string Unused = "PANALYZERS004";
     internal const string Forward = "PANALYZERS005";
     internal const string Missing = "PANALYZERS006";
+    internal const string BlockingAsyncCall = "PANALYZERS007";
+    internal const string AsyncVoid = "PANALYZERS008";
 }

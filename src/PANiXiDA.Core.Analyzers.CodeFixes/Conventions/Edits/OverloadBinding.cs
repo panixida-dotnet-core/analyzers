@@ -8,6 +8,19 @@ internal static class OverloadBinding
     internal static async Task RemoveUnsafeEditsAsync(Document document, SemanticModel model, SyntaxNode root,
         Dictionary<SyntaxNode, Func<SyntaxNode, SyntaxNode>> edits, CancellationToken token)
     {
+        int previousCount;
+        do
+        {
+            token.ThrowIfCancellationRequested();
+            previousCount = edits.Count;
+            await RemoveReboundCallsAsync(document, model, root, edits, token).ConfigureAwait(false);
+        }
+        while (edits.Count > 0 && edits.Count < previousCount);
+    }
+
+    private static async Task RemoveReboundCallsAsync(Document document, SemanticModel model, SyntaxNode root,
+        Dictionary<SyntaxNode, Func<SyntaxNode, SyntaxNode>> edits, CancellationToken token)
+    {
         var byCall = edits.Keys.ToLookup(EditedCall);
         var markers = byCall.Where(group => group.Key is not null)
             .ToDictionary(group => group.Key!, _ => new SyntaxAnnotation());

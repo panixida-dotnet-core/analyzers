@@ -122,6 +122,33 @@ public sealed class OverloadBindingTests
         (await AnalyzeAsync(caller.Project)).Count(item => item.Id == CoreDiagnosticIds.Sentinel).ShouldBe(1);
     }
 
+    [Fact(DisplayName = "Fix All rechecks the outer overload after rejecting an inner token replacement")]
+    public async Task RejectedInnerCall()
+    {
+        using var workspace = new ConventionWorkspace();
+        var document = workspace.Add("""
+            class C
+            {
+                static int F(CancellationToken first, object second) => 1;
+                static string F<T>(T first, CancellationToken second) => "other";
+                static void G(object first, CancellationToken second) {}
+                static void G<T>(int first, T second) {}
+                void Run(CancellationToken ct)
+                {
+                    G(F(default, ct), default);
+                    _ = Task.Delay(1, CancellationToken.None);
+                }
+            }
+            """);
+
+        var solution = await FixAllAsync(document, CoreDiagnosticIds.Sentinel, FixAllScope.Document);
+
+        var text = await TextAsync(solution, document);
+        text.ShouldContain("G(F(default, ct), default)");
+        text.ShouldContain("Task.Delay(1, ct)");
+        (await AnalyzeAsync(solution.Projects.Single())).Count(item => item.Id == CoreDiagnosticIds.Sentinel).ShouldBe(2);
+    }
+
     [Fact(DisplayName = "Explicit token forwarding is refused when a competing overload would win")]
     public async Task Rebinding()
     {

@@ -71,7 +71,7 @@ internal sealed class Reader(TimeProvider clock)
 
 ## Code fixes and verification
 
-Use **Fix All** in a document, project or solution. The provider checks overload resolution after combining edits to each call. For example, replacing a target-typed `default` with a token can make a generic overload applicable. If the selected overload changes or cannot be resolved, the provider skips that call and keeps safe edits elsewhere.
+Use **Fix All** in a document, project or solution. The provider checks overload resolution after combining edits to each call. For example, replacing a target-typed `default` with a token can make a generic overload applicable. If the selected overload changes or cannot be resolved, the provider skips that call and rechecks the remaining edits until all selected overloads are stable.
 
 The provider preserves nested edits. It skips unsafe changes, including local time conversions, inferred member names that would change, optional defaults and contract edits. Token fixes require exactly one visible token, a definitely assigned parameter or local of the same callable. Constructor initializers and object creation without an argument list require manual forwarding. The provider does not choose among tokens, introduce captures, read properties or synthesize a fallback token. Review and resolve remaining diagnostics manually.
 

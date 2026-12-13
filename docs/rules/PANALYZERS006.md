@@ -34,7 +34,7 @@ static async Task WaitWithTimeoutAsync(CancellationToken incoming)
 }
 ```
 
-Every supplied token parameter is checked independently. Different incoming tokens are allowed. The analyzer cannot decide which request or lifetime the application intended. For conditionals and ordinary assignments, all paths reaching the use must preserve cancellation.
+Every supplied token parameter is checked independently. Different incoming tokens are allowed. The analyzer cannot decide which request or lifetime the application intended. For conditionals, assignments and null-coalescing fallbacks, all paths reaching the use must preserve cancellation.
 
 ## Limits and remediation
 

@@ -136,4 +136,32 @@ public sealed class TokenOriginTests
 
         diagnostics.ShouldHaveSingleItem().Id.ShouldBe(CoreDiagnosticIds.Missing);
     }
+
+    [Fact(DisplayName = "Inline coalescing requires both the existing token source and its fallback to carry cancellation")]
+    public async Task CoalescingExpressions()
+    {
+        const string code = """
+            #nullable enable
+            class C
+            {
+                void Run(CancellationTokenSource? input, CancellationTokenSource backup)
+                {
+                    CancellationTokenSource? detached = new CancellationTokenSource();
+                    _ = Task.Delay(1, (input ?? backup).Token);
+                    _ = Task.Delay(2, (input ?? new CancellationTokenSource()).Token);
+                    _ = Task.Delay(3, (detached ?? backup).Token);
+                    _ = Task.Delay(4, (input ??= backup).Token);
+                    _ = Task.Delay(5, (detached ??= backup).Token);
+                }
+            }
+            """;
+
+        var diagnostics = await Analyze(code);
+
+        diagnostics.Select(Text).ShouldBe([
+            "Task.Delay(2, (input ?? new CancellationTokenSource()).Token)",
+            "Task.Delay(3, (detached ?? backup).Token)",
+            "Task.Delay(5, (detached ??= backup).Token)"
+        ]);
+    }
 }

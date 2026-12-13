@@ -14,7 +14,7 @@ internal static class TokenSources
     private const string SourceToken = SourceType + "." + nameof(CancellationTokenSource.Token);
 
     internal static bool IsInput(ITypeSymbol? type) =>
-        CancellationTokenFacts.IsToken(type) || type is INamedTypeSymbol named && named.ToDisplayString() == SourceType;
+        CancellationTokenFacts.IsToken(type) || type is INamedTypeSymbol named && named.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString() == SourceType;
 
     internal static bool IsLink(IMethodSymbol method) =>
         method.Name == nameof(CancellationTokenSource.CreateLinkedTokenSource) &&

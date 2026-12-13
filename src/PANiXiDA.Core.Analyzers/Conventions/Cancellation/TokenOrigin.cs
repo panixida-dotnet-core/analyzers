@@ -34,6 +34,8 @@ internal sealed class TokenOrigin(CancellationToken cancellationToken)
             IInvocationOperation call => TokenSources.IsLink(call.TargetMethod)
                 ? TokenSources.LinksCaller(call, IsIncoming) : FromHelper(call),
             IConversionOperation { OperatorMethod: null } conversion => IsIncoming(conversion.Operand),
+            ICoalesceOperation coalesce => IsIncoming(coalesce.Value) && IsIncomingBranch(coalesce.WhenNull),
+            ICoalesceAssignmentOperation fallback => IsIncoming(fallback.Target) && IsIncoming(fallback.Value),
             IConditionalOperation conditional => IsIncomingBranch(conditional.WhenTrue) && IsIncomingBranch(conditional.WhenFalse!),
             ISwitchExpressionOperation selection => selection.Arms.All(arm => IsIncomingBranch(arm.Value)),
             ISimpleAssignmentOperation assignment => IsIncoming(assignment.Value),

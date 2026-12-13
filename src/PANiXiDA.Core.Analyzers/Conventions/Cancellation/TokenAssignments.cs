@@ -24,6 +24,9 @@ internal static class TokenAssignments
                 case IVariableDeclaratorOperation variable when Matches(variable.Symbol, symbol):
                     declaration = variable;
                     break;
+                case ICoalesceAssignmentOperation fallback when References(fallback.Target, symbol):
+                    writes[fallback.Syntax] = fallback.Value;
+                    break;
                 case ISimpleAssignmentOperation assignment when References(assignment.Target, symbol):
                     writes[assignment.Syntax] = assignment.Value;
                     break;

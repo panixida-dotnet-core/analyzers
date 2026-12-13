@@ -59,4 +59,26 @@ public sealed class TokenAssignmentsTests
         diagnostics.Where(item => item.Id == CoreDiagnosticIds.Missing)
             .Select(Text).ShouldBe(["Task.Delay(1, local)", "Task.Delay(1, other)", "Task.Delay(1, b)", "Task.Delay(1, c)"]);
     }
+
+    [Fact(DisplayName = "A conditional source assignment must preserve cancellation on the fallback path")]
+    public async Task CoalescingAssignments()
+    {
+        const string code = """
+            #nullable enable
+            class C
+            {
+                void Run(CancellationTokenSource? source, CancellationTokenSource? linked, CancellationToken ct)
+                {
+                    source ??= new CancellationTokenSource();
+                    _ = Task.Delay(1, source.Token);
+                    linked ??= CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    _ = Task.Delay(2, linked.Token);
+                }
+            }
+            """;
+
+        var diagnostics = await Analyze(code);
+
+        diagnostics.Select(Text).ShouldBe(["Task.Delay(1, source.Token)"]);
+    }
 }

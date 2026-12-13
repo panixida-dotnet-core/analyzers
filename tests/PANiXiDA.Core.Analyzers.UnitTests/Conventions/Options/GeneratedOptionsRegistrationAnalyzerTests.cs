@@ -68,6 +68,8 @@ public sealed class GeneratedOptionsRegistrationAnalyzerTests
     [Theory(DisplayName = "Generated registrations must stay inside production source directories")]
     [InlineData("tests", GeneratedFile)]
     [InlineData("tools", GeneratedFile)]
+    [InlineData("tests", "../../src/Shared/Services.g.cs")]
+    [InlineData("tools", "../../src/Shared/Services.g.cs")]
     [InlineData("src", "Generated/Services.g.cs")]
     [InlineData("src", "Migrations/Services.g.cs")]
     [InlineData("src", "bin/Services.g.cs")]

@@ -46,7 +46,8 @@ internal sealed class AuthorSources
         excludedProject ? SourceScope.Excluded : scopes.GetOrAdd(tree, file => GetScope(file.FilePath));
 
     internal bool IsProductionDocument(string path) =>
-        !excludedProject && Path.IsPathRooted(path) && GetScope(Path.GetFullPath(path)) == SourceScope.Production;
+        (ProjectPath is null || GetScope(ProjectPath) == SourceScope.Production) &&
+        Path.IsPathRooted(path) && GetScope(Path.GetFullPath(path)) == SourceScope.Production;
 
     private static string? ConfiguredRoot(AnalyzerConfigOptions options)
     {

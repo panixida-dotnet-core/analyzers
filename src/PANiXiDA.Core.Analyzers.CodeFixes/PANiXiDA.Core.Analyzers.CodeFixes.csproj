@@ -7,6 +7,6 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
-        <Compile Include="../PANiXiDA.Core.Analyzers/Conventions.cs" Link="Conventions.cs" />
+        <ProjectReference Include="../PANiXiDA.Core.Analyzers.Shared/PANiXiDA.Core.Analyzers.Shared.csproj" />
     </ItemGroup>
 </Project>

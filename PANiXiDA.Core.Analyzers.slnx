@@ -16,10 +16,13 @@
     <File Path="version.json" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="src/PANiXiDA.Core.Analyzers.CodeFixes/PANiXiDA.Core.Analyzers.CodeFixes.csproj" />
     <Project Path="src/PANiXiDA.Core.Analyzers/PANiXiDA.Core.Analyzers.csproj" />
+    <Project Path="src/PANiXiDA.Core.Analyzers.CodeFixes/PANiXiDA.Core.Analyzers.CodeFixes.csproj" />
+    <Project Path="src/PANiXiDA.Core.Analyzers.Shared/PANiXiDA.Core.Analyzers.Shared.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PANiXiDA.Core.Analyzers.UnitTests/PANiXiDA.Core.Analyzers.UnitTests.csproj" />
+    <Project Path="tests/PANiXiDA.Core.Analyzers.CodeFixes.UnitTests/PANiXiDA.Core.Analyzers.CodeFixes.UnitTests.csproj" />
+    <Project Path="tests/PANiXiDA.Core.Analyzers.Shared.UnitTests/PANiXiDA.Core.Analyzers.Shared.UnitTests.csproj" />
   </Folder>
 </Solution>

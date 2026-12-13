@@ -14,7 +14,7 @@
 
     <ItemGroup>
         <ProjectReference Include="../../src/PANiXiDA.Core.Analyzers/PANiXiDA.Core.Analyzers.csproj" />
-        <ProjectReference Include="../../src/PANiXiDA.Core.Analyzers.CodeFixes/PANiXiDA.Core.Analyzers.CodeFixes.csproj" />
+        <ProjectReference Include="../../src/PANiXiDA.Core.Analyzers.Shared/PANiXiDA.Core.Analyzers.Shared.csproj" />
     </ItemGroup>
 
     <ItemGroup>

@@ -6,7 +6,7 @@
 [![Target Framework](https://img.shields.io/badge/target-netstandard2.0-512BD4)](https://dotnet.microsoft.com/)
 [![License](https://img.shields.io/github/license/panixida-dotnet-core/analyzers.svg)](LICENSE)
 
-`PANiXiDA.Core.Analyzers` checks shared C# conventions at build time and provides code fixes in Roslyn hosts. Both assemblies target .NET Standard 2.0 and require Roslyn 5.0 or later. Use the .NET 10 SDK for the command-line workflow.
+`PANiXiDA.Core.Analyzers` checks shared C# conventions at build time and provides code fixes in Roslyn hosts. All three assemblies target .NET Standard 2.0 and require Roslyn 5.0 or later. Use the .NET 10 SDK for the command-line workflow.
 
 ## Installation
 
@@ -22,11 +22,11 @@ With Central Package Management, pin the published version in `Directory.Package
 </ItemGroup>
 ```
 
-The package places both DLLs in `analyzers/dotnet/cs`. It adds no runtime libraries or Roslyn package dependencies to the application. Its MSBuild props expose the solution and shared build file paths to the analyzer.
+The package places the analyzer, code fixes and their shared DLL together in `analyzers/dotnet/cs`. It adds no MSBuild imports, runtime libraries or Roslyn package dependencies to the application.
 
 ## Diagnostics
 
-All six diagnostics are enabled as errors. **Production** covers authored C# under `src/`. **All** also covers `tests/` and `tools/`. Projects and files must be under an eligible root. Paths are matched case-insensitively relative to the solution directory, falling back to the directory containing `Directory.Build.props` for project builds. Without either path the analyzer uses the nearest matching directory name. Roslyn-generated code and directories named `bin`, `obj`, `Generated` or `Migrations` are excluded.
+All six diagnostics are enabled as errors. **Production** covers authored C# under `src/`. **All** also covers `tests/` and `tools/`. Projects and files must be under an eligible root. The analyzer uses the SDK-provided `ProjectDir` to locate the nearest enclosing source root, matching names case-insensitively. A nested folder inside a project does not change its scope. If the host already exposes `SolutionDir` or `DirectoryBuildPropsPath`, that repository root takes precedence. Standalone compilations without project information use the file path. Roslyn-generated code and directories named `bin`, `obj`, `Generated` or `Migrations` are excluded.
 
 | ID | Scope | Requirement | Automatic fix |
 | --- | --- | --- | --- |
@@ -93,7 +93,7 @@ dotnet test --configuration Release
 dotnet pack --configuration Release --no-restore --output ./out
 ```
 
-The tests compile example documents, check diagnostics and apply Roslyn code actions in a workspace. Nerdbank.GitVersioning tracks package inputs in `version.json`. CI runs formatting, tests and the SonarQube quality gate before publishing from `main`.
+The analyzer and code fixes reference the Shared project. Each project has a matching unit test project with the same folder structure. Tests compile example documents, check diagnostics and apply Roslyn code actions in a workspace. Nerdbank.GitVersioning tracks package inputs in `version.json`. CI runs formatting, tests and the SonarQube quality gate before publishing from `main`.
 
 ## License
 

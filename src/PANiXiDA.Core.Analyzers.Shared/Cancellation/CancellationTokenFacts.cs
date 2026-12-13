@@ -3,20 +3,15 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace PANiXiDA.Core.Analyzers;
+namespace PANiXiDA.Core.Analyzers.Shared.Cancellation;
 
-internal static class Conventions
+internal static class CancellationTokenFacts
 {
-    internal const string NamedArgument = "PCORE001";
-    internal const string CurrentTime = "PCORE002";
-    internal const string Sentinel = "PCORE003";
-    internal const string Unused = "PCORE004";
-    internal const string Forward = "PCORE005";
-    internal const string Missing = "PCORE006";
+    private const string TokenType = "System.Threading.CancellationToken";
 
     internal static bool IsToken(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { Name: "CancellationToken", Arity: 0 } &&
-        type.ToDisplayString() == "System.Threading.CancellationToken";
+        type is INamedTypeSymbol { Name: nameof(CancellationToken), Arity: 0 } &&
+        type.ToDisplayString() == TokenType;
 
     internal static IEnumerable<ISymbol> TokensInScope(SemanticModel model, int position) =>
         model.LookupSymbols(position).Where(symbol => IsToken(symbol switch

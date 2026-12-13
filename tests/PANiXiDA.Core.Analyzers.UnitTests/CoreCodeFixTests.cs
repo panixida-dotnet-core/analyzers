@@ -110,6 +110,7 @@ public sealed class CoreCodeFixTests
     [InlineData("PCORE002", "void M() => _ = TimeProvider.System.GetLocalNow();")]
     [InlineData("PCORE002", "void M() => _ = nameof(DateTime.UtcNow);")]
     [InlineData("PCORE002", "void M() => _ = DateTime./*keep*/UtcNow;")]
+    [InlineData("PCORE002", "void M(dynamic receiver) => receiver.Run(DateTime.UtcNow);")]
     [InlineData("PCORE003", "void M(CancellationToken t = default) => _ = t;")]
     [InlineData("PCORE003", "void M(CancellationToken a, CancellationToken b) => _ = Task.Delay(1, CancellationToken.None);")]
     [InlineData("PCORE003", "void M(CancellationToken t) => _ = t == CancellationToken.None;")]

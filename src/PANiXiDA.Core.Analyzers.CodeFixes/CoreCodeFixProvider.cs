@@ -87,37 +87,48 @@ public sealed class CoreCodeFixProvider : CodeFixProvider
         return document.WithSyntaxRoot(changed);
     }
 
-    // Adding names can make an overload with reordered parameters applicable. Rebind
-    // the combined edits once per document, including target-typed new and base calls.
+    // Labels can expose reordered overloads and replacing a target-typed default
+    // can enable generic inference. Check all changes to each call together.
     private static async Task CheckBindingsAsync(Document document, SemanticModel model, SyntaxNode root,
         Dictionary<SyntaxNode, Func<SyntaxNode, SyntaxNode>> edits, CancellationToken token)
     {
-        var markers = edits.Keys.Where(node => node is ArgumentSyntax or InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax)
-            .ToDictionary(node => node, _ => new SyntaxAnnotation());
+        var byCall = edits.Keys.ToLookup(EditedCall);
+        var markers = byCall.Where(group => group.Key is not null)
+            .ToDictionary(group => group.Key!, _ => new SyntaxAnnotation());
         if (markers.Count == 0)
         {
             return;
         }
 
-        var proposed = root.ReplaceNodes(markers.Keys, (original, updated) =>
-            edits[original](updated).WithAdditionalAnnotations(markers[original]));
+        var proposed = root.ReplaceNodes(edits.Keys.Union(markers.Keys), (original, updated) =>
+        {
+            var changed = edits.TryGetValue(original, out var edit) ? edit(updated) : updated;
+            return markers.TryGetValue(original, out var marker) ? changed.WithAdditionalAnnotations(marker) : changed;
+        });
         var updatedModel = (await document.WithSyntaxRoot(proposed).GetSemanticModelAsync(token).ConfigureAwait(false))!;
         var updatedRoot = await updatedModel.SyntaxTree.GetRootAsync(token).ConfigureAwait(false);
         foreach (var marker in markers)
         {
             var updated = updatedRoot.GetAnnotatedNodes(marker.Value).Single();
-            if (Target(model, marker.Key) != Target(updatedModel, updated))
+            var before = model.GetSymbolInfo(marker.Key, token).Symbol;
+            var after = updatedModel.GetSymbolInfo(updated, token).Symbol;
+            if (before is null || before.ToDisplayString() != after?.ToDisplayString())
             {
-                edits.Remove(marker.Key);
+                foreach (var node in byCall[marker.Key])
+                {
+                    edits.Remove(node);
+                }
             }
         }
-
-        string? Target(SemanticModel semanticModel, SyntaxNode node)
-        {
-            var call = node is ArgumentSyntax ? node.Parent!.Parent! : node;
-            return semanticModel.GetSymbolInfo(call, token).Symbol?.ToDisplayString();
-        }
     }
+
+    private static SyntaxNode? EditedCall(SyntaxNode node) => node switch
+    {
+        ArgumentSyntax argument => argument.Parent!.Parent,
+        InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax => node,
+        { Parent: ArgumentSyntax { Parent: BaseArgumentListSyntax list } } => list.Parent,
+        _ => null
+    };
 
     private static Func<SyntaxNode, SyntaxNode>? GetEdit(string id, SyntaxNode node, SemanticModel model, CancellationToken token)
     {

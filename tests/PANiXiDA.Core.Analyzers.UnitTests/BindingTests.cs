@@ -92,6 +92,93 @@ public sealed class BindingTests
         (await AnalyzeAsync(updated.Project)).Length.ShouldBe(2);
     }
 
+    [Fact(DisplayName = "Replacing a token default must not make a generic overload win")]
+    public async Task SentinelOverload()
+    {
+        using var workspace = new ConventionWorkspace();
+        var document = workspace.Add("""
+            class C
+            {
+                static void F(CancellationToken first, object second) {}
+                static void F<T>(T first, CancellationToken second) {}
+                void Run(CancellationToken ct) => F(default, ct);
+            }
+            """);
+        var diagnostic = (await AnalyzeAsync(document.Project)).Single(item => item.Id == "PCORE003");
+
+        var actions = await ActionsAsync(document, diagnostic);
+
+        actions.ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "Fix All rebinds combined token edits and keeps unrelated safe replacements")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CombinedTokenEdits(bool nameArguments)
+    {
+        using var workspace = new ConventionWorkspace();
+        var document = workspace.Add("""
+            class C
+            {
+                static void F(CancellationToken first, CancellationToken second, object third) {}
+                static void F<T, U>(T first, U second, CancellationToken third) {}
+                void Run(CancellationToken ct)
+                {
+                    F(default, default, ct);
+                    _ = Task.Delay(1, CancellationToken.None);
+                }
+            }
+            """);
+        string[] ids = nameArguments ? ["PCORE001", "PCORE003"] : ["PCORE003"];
+
+        var solution = await FixAllAsync(document, ids, null, FixAllScope.Document);
+
+        var updated = solution.GetDocument(document.Id)!;
+        var text = (await updated.GetTextAsync(Token)).ToString();
+        text.ShouldContain("F(default, default, ct)");
+        text.ShouldContain("Task.Delay(1, ct)");
+        (await AnalyzeAsync(updated.Project)).Count(item => item.Id == "PCORE003").ShouldBe(2);
+    }
+
+    [Fact(DisplayName = "Solution fixes preserve a nested overload and apply safe token changes in both projects")]
+    public async Task TokenOverloadsAcrossProjects()
+    {
+        using var workspace = new ConventionWorkspace();
+        var first = workspace.Add("""
+            class C
+            {
+                static int F(CancellationToken first, object second) => 1;
+                static int F<T>(T first, CancellationToken second) => 2;
+                void Run(CancellationToken ct)
+                {
+                    _ = Task.Delay(F(default, ct), default);
+                }
+            }
+            """);
+        var second = workspace.Add("""
+            class C
+            {
+                C(CancellationToken token) => token.ThrowIfCancellationRequested();
+                void Run(CancellationToken ct)
+                {
+                    C instance = new(default);
+                    _ = new C(CancellationToken.None);
+                }
+            }
+            """, "/repo/src/Other/Constructors.cs", project: "Other");
+
+        var solution = await FixAllAsync(workspace.Solution.GetDocument(first.Id)!, "PCORE003", FixAllScope.Solution);
+
+        var caller = solution.GetDocument(first.Id)!;
+        var constructors = solution.GetDocument(second.Id)!;
+        (await caller.GetTextAsync(Token)).ToString().ShouldContain("Task.Delay(F(default, ct), ct)");
+        var text = (await constructors.GetTextAsync(Token)).ToString();
+        text.ShouldContain("new(ct)");
+        text.ShouldContain("new C(ct)");
+        (await AnalyzeAsync(constructors.Project)).ShouldBeEmpty();
+        (await AnalyzeAsync(caller.Project)).Count(item => item.Id == "PCORE003").ShouldBe(1);
+    }
+
     [Theory(DisplayName = "Token propagation includes constructed objects and explicit constructor initializers")]
     [InlineData("/repo/src/Consumer.cs", 4)]
     [InlineData("/repo/tools/Consumer.cs", 0)]

@@ -27,7 +27,7 @@ The package includes a Roslyn analyzer, a code fix provider, and their shared as
 
 ## Installation
 
-Enable the analyzer in each project. It checks every configuration options registration for `ValidateOnStart()`, even when another project declares the type. `PrivateAssets="all"` keeps the dependency local.
+Enable the analyzer in each project. `PrivateAssets="all"` keeps the dependency local.
 
 ```xml
 <ItemGroup>
@@ -51,7 +51,7 @@ With Central Package Management, pin the version in `Directory.Packages.props`. 
 
 ## Analyzer conventions
 
-The package enables diagnostics automatically for C# files under `src/`. Some checks also apply to `tests/` and `tools/`. The analyzer skips generated code and directories named `bin`, `obj`, `Generated`, or `Migrations`.
+Checks run under `src/`. Some also cover `tests/` and `tools/`. All skip `bin`, `obj`, `Generated` and `Migrations`. In compiled files marked as generated, only registrations outside the owning project are checked for `ValidateOnStart()`. Use `dotnet build` because `dotnet format` can skip these files.
 
 Application options must be accessible from their module’s Infrastructure project. Each options type needs one top-level validator of the expected name across its `<Area>/Options/<Name>` namespaces. Generated validator declarations count toward uniqueness, but diagnostics are reported on authored code.
 

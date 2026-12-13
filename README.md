@@ -39,7 +39,11 @@ All six diagnostics belong to the `PAnalyzers` category and are enabled as error
 
 ### Arguments and time
 
-PANALYZERS001 includes explicit and target-typed object creation, primary constructor base calls and `this(...)` or `base(...)` initializers. Casts, parentheses and null-forgiving operators do not hide ambiguous literals. Calls on `System.String`, methods with a `params` parameter, function-pointer invocations and `nameof` are exempt. Fix All rechecks overload resolution after combining argument names. A dynamic or unresolved call may lack a parameter name for a fix.
+PANALYZERS001 includes explicit and target-typed object creation, primary constructor base calls and `this(...)` or `base(...)` initializers. Casts, parentheses and null-forgiving operators do not hide ambiguous literals. Calls on `System.String`, methods with a `params` parameter, function-pointer invocations and `nameof` are exempt.
+
+In C# 13 and earlier, expression trees cannot contain named arguments. PANALYZERS001 skips calls inside these trees, including query expressions translated to expression trees. Ordinary delegates remain subject to the rule. C# 14 and later support argument names in expression trees when the arguments stay in parameter order.
+
+Fix All rechecks overload resolution after combining argument names. A dynamic or unresolved call may lack a parameter name for a fix.
 
 PANALYZERS002 rejects `DateTime.Now`, `DateTime.Today`, `DateTimeOffset.Now` and `TimeProvider.GetLocalNow()` even in constructors. A lambda, anonymous method or local function inside a constructor has its own time-access rules. Decide explicitly how local calendar and time-zone requirements translate to UTC. Prefer an injected provider when the clock should be controllable in tests.
 

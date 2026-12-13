@@ -29,7 +29,9 @@ internal static class NamedArguments
         var info = context.SemanticModel.GetSymbolInfo(list.Parent!, context.CancellationToken);
         var method = info.Symbol as IMethodSymbol ??
             (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] as IMethodSymbol : null);
-        if (context.SemanticModel.GetOperation(list.Parent!, context.CancellationToken) is IFunctionPointerInvocationOperation ||
+        var operation = context.SemanticModel.GetOperation(list.Parent!, context.CancellationToken);
+        if (operation is IFunctionPointerInvocationOperation ||
+            ArgumentConventions.RequiresPositionalArguments(operation, context.Compilation) ||
             method?.ContainingType is { SpecialType: SpecialType.System_String } ||
             method?.Parameters.Any(parameter => parameter.IsParams) == true)
         {

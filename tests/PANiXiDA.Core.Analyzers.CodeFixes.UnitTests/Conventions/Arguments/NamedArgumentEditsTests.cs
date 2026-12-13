@@ -1,5 +1,7 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 using PANiXiDA.Core.Analyzers.Conventions;
@@ -35,7 +37,32 @@ public sealed class NamedArgumentEditsTests
         text.ShouldContain("this(flag: true)");
     }
 
-    [Fact(DisplayName = "Expression trees keep positional arguments on language versions without named arguments in trees")]
+    [Theory(DisplayName = "Fix All distinguishes expression trees from delegates named Expression")]
+    [InlineData(LanguageVersion.CSharp13, "F(true)")]
+    [InlineData(LanguageVersion.CSharp14, "F(enabled: true)")]
+    public async Task ExpressionTrees(LanguageVersion version, string expected)
+    {
+        using var workspace = new ConventionWorkspace();
+        var original = workspace.Add("""
+            delegate bool Expression();
+            class C
+            {
+                bool F(bool enabled) => enabled;
+                System.Linq.Expressions.Expression<Func<bool>> Tree() => () => F(true);
+                Expression Ordinary() => () => F(false);
+            }
+            """);
+        var document = original.Project.WithParseOptions(new CSharpParseOptions(version)).GetDocument(original.Id)!;
+
+        var solution = await FixAllAsync(document, CoreDiagnosticIds.NamedArgument, FixAllScope.Document);
+
+        var text = await TextAsync(solution, document);
+        text.ShouldContain(expected);
+        text.ShouldContain("F(enabled: false)");
+        (await AnalyzeAsync(solution.Projects.Single())).ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A supplied diagnostic cannot force an invalid argument name into a C# 13 expression tree")]
     public async Task LegacyExpressionTree()
     {
         using var workspace = new ConventionWorkspace();
@@ -47,9 +74,11 @@ public sealed class NamedArgumentEditsTests
                 Expression<Func<bool>> Run() => () => F(true);
             }
             """);
-        var document = original.Project.WithParseOptions(new Microsoft.CodeAnalysis.CSharp.CSharpParseOptions(
-            Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp13)).GetDocument(original.Id)!;
-        var diagnostic = (await AnalyzeAsync(document.Project)).ShouldHaveSingleItem();
+        var document = original.Project.WithParseOptions(new CSharpParseOptions(LanguageVersion.CSharp13)).GetDocument(original.Id)!;
+        var root = (await document.GetSyntaxRootAsync(Token))!;
+        var argument = root.DescendantNodes().OfType<ArgumentSyntax>().Single();
+        var rule = new CoreAnalyzer().SupportedDiagnostics.Single(item => item.Id == CoreDiagnosticIds.NamedArgument);
+        var diagnostic = Diagnostic.Create(rule, argument.GetLocation());
 
         var actions = await ActionsAsync(document, diagnostic);
 

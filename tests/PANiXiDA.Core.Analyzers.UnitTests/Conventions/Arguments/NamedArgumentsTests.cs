@@ -47,6 +47,32 @@ public sealed class NamedArgumentsTests
         diagnostics.Select(Text).ShouldBe(["true", "false", "true", "false", "true", "((object)null!)", "(bool)(false)", "default(bool)", "default", "1", "3"]);
     }
 
+    [Theory(DisplayName = "Expression trees allow named arguments starting with C# 14")]
+    [InlineData(LanguageVersion.CSharp13, 0)]
+    [InlineData(LanguageVersion.CSharp14, 7)]
+    public async Task ExpressionTrees(LanguageVersion version, int expected)
+    {
+        using var workspace = new ConventionWorkspace();
+        var document = workspace.Add("""
+            using System.Linq;
+            using System.Linq.Expressions;
+            class C
+            {
+                C(bool enabled) {}
+                static int F(int a, int b, int c) => a + b + c;
+                Expression<Func<int>> Call() => () => F(1, 2, 3);
+                Expression<Func<C>> Create() => () => new C(true);
+                IQueryable<int> Query(IQueryable<int> source) => from item in source select F(item, 2, 3);
+            }
+            """);
+        var project = document.Project.WithParseOptions(new CSharpParseOptions(version));
+
+        var diagnostics = await AnalyzeAsync(project);
+
+        diagnostics.Length.ShouldBe(expected);
+        diagnostics.ShouldAllBe(item => item.Id == CoreDiagnosticIds.NamedArgument);
+    }
+
     [Fact(DisplayName = "Function pointers do not permit named arguments")]
     public async Task PointerCall()
     {

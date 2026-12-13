@@ -78,7 +78,7 @@ internal sealed class OptionsAnalysis
             if (application)
             {
                 var infrastructure = ApplicationOptionsValidatorScope.RegistrationAssembly(compilation.Assembly.Name);
-                if (!ApplicationOptionsValidatorScope.IsAccessible(options, infrastructure))
+                if (!ApplicationOptionsValidatorScope.IsAccessible(compilation, options, infrastructure))
                 {
                     context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsValidator, location, options,
                         infrastructure, ExposeOptions));

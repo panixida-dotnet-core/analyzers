@@ -11,12 +11,12 @@ internal static class ApplicationOptionsValidatorScope
     internal static string RegistrationAssembly(string application) =>
         application.Substring(0, application.Length - OptionsTypes.Application.Length) + InfrastructureSuffix;
 
-    internal static bool IsAccessible(INamedTypeSymbol options, string infrastructure)
+    internal static bool IsAccessible(Compilation compilation, INamedTypeSymbol options, string infrastructure)
     {
+        var attributeType = compilation.GetTypeByMetadataName(InternalsVisibleToAttribute);
         var grantsInternals = options.ContainingAssembly.GetAttributes().Any(attribute =>
-            attribute.AttributeClass?.ToDisplayString() == InternalsVisibleToAttribute &&
-            attribute.ConstructorArguments.Length == 1 &&
-            attribute.ConstructorArguments[0].Value is string identity &&
+            SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, attributeType) &&
+            attribute.ConstructorArguments.FirstOrDefault().Value is string identity &&
             AssemblyIdentity.TryParseDisplayName(identity, out var friend) &&
             string.Equals(friend.Name, infrastructure, StringComparison.OrdinalIgnoreCase));
 

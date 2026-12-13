@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 using PANiXiDA.Core.Analyzers.Conventions.Arguments;
+using PANiXiDA.Core.Analyzers.Conventions.AsyncSafety;
 using PANiXiDA.Core.Analyzers.Conventions.Cancellation;
 using PANiXiDA.Core.Analyzers.Conventions.Time;
 using PANiXiDA.Core.Analyzers.Shared.Cancellation;
@@ -28,6 +29,22 @@ public sealed class CoreAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var sources = new AuthorSources(start.Options.AnalyzerConfigOptionsProvider.GlobalOptions);
+            var blockingCalls = new BlockingAsyncCalls(start.Compilation);
+            start.RegisterOperationAction(context =>
+            {
+                if (sources.For(context.Operation.Syntax.SyntaxTree) == SourceScope.Production)
+                {
+                    blockingCalls.Analyze(context);
+                }
+            }, OperationKind.Invocation, OperationKind.PropertyReference);
+            start.RegisterSyntaxNodeAction(node =>
+            {
+                if (sources.For(node.Node.SyntaxTree) == SourceScope.Production)
+                {
+                    AsyncVoidCallables.Analyze(node);
+                }
+            }, SyntaxKind.MethodDeclaration, SyntaxKind.LocalFunctionStatement, SyntaxKind.SimpleLambdaExpression,
+                SyntaxKind.ParenthesizedLambdaExpression, SyntaxKind.AnonymousMethodExpression);
             start.RegisterSyntaxNodeAction(node => Analyze(node, sources.For(node.Node.SyntaxTree)),
                 SyntaxKind.ArgumentList, SyntaxKind.IdentifierName, SyntaxKind.InvocationExpression,
                 SyntaxKind.ObjectCreationExpression, SyntaxKind.ImplicitObjectCreationExpression,

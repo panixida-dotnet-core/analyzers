@@ -21,6 +21,10 @@ internal static class CoreRules
     private const string ForwardTokenMessage = "Pass an available CancellationToken explicitly to '{0}' for parameter(s) {1}";
     private const string RequireTokenTitle = "Propagate cancellation from the entry point";
     private const string RequireTokenMessage = "Pass a CancellationToken from the caller or framework entry point to '{0}' for parameter(s) {1}";
+    private const string BlockingAsyncCallTitle = "Avoid blocking on asynchronous operations";
+    private const string BlockingAsyncCallMessage = "Avoid blocking with '{0}'. Await the operation and preserve its cancellation and timeout behavior";
+    private const string AsyncVoidTitle = "Avoid async void callables";
+    private const string AsyncVoidMessage = "Use a task-returning method or delegate so callers can await completion and observe exceptions";
 
     internal static readonly DiagnosticDescriptor NameArgument = Rule(
         CoreDiagnosticIds.NamedArgument, NameArgumentTitle, NameArgumentMessage);
@@ -40,8 +44,14 @@ internal static class CoreRules
     internal static readonly DiagnosticDescriptor RequireToken = Rule(
         CoreDiagnosticIds.Missing, RequireTokenTitle, RequireTokenMessage);
 
+    internal static readonly DiagnosticDescriptor BlockingAsyncCall = Rule(
+        CoreDiagnosticIds.BlockingAsyncCall, BlockingAsyncCallTitle, BlockingAsyncCallMessage);
+
+    internal static readonly DiagnosticDescriptor AsyncVoid = Rule(
+        CoreDiagnosticIds.AsyncVoid, AsyncVoidTitle, AsyncVoidMessage);
+
     internal static ImmutableArray<DiagnosticDescriptor> All { get; } =
-        [NameArgument, UseUtc, AvoidSentinel, UseToken, ForwardToken, RequireToken];
+        [NameArgument, UseUtc, AvoidSentinel, UseToken, ForwardToken, RequireToken, BlockingAsyncCall, AsyncVoid];
 
     private static DiagnosticDescriptor Rule(string id, string title, string message) =>
         new(id, title, message, Category, DiagnosticSeverity.Error, isEnabledByDefault: true);

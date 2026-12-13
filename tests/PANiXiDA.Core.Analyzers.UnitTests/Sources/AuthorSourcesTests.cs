@@ -10,10 +10,12 @@ namespace PANiXiDA.Core.Analyzers.UnitTests.Sources;
 public sealed class AuthorSourcesTests
 {
     [Theory(DisplayName = "Author roots distinguish production from test and tool checks and exclude generated files")]
-    [InlineData("/repo/src/Service.cs", CoreDiagnosticIds.NamedArgument, CoreDiagnosticIds.CurrentTime, CoreDiagnosticIds.Sentinel, CoreDiagnosticIds.Unused, CoreDiagnosticIds.Forward, CoreDiagnosticIds.Missing)]
+    [InlineData("/repo/src/Service.cs", CoreDiagnosticIds.NamedArgument, CoreDiagnosticIds.CurrentTime, CoreDiagnosticIds.Sentinel, CoreDiagnosticIds.Unused, CoreDiagnosticIds.Forward, CoreDiagnosticIds.Missing, CoreDiagnosticIds.BlockingAsyncCall, CoreDiagnosticIds.AsyncVoid)]
     [InlineData(@"C:\repo\TeStS\Test.cs", CoreDiagnosticIds.Sentinel, CoreDiagnosticIds.Unused, CoreDiagnosticIds.Forward)]
     [InlineData("/repo/tools/Tool.cs", CoreDiagnosticIds.Sentinel, CoreDiagnosticIds.Unused, CoreDiagnosticIds.Forward)]
     [InlineData("/repo/src/obj/A.cs")]
+    [InlineData("/repo/src/BIN/A.cs")]
+    [InlineData("/repo/src/Generated/A.cs")]
     [InlineData("/repo/tests/BIN/A.cs")]
     [InlineData("/repo/src/Ef/Migrations/A.cs")]
     [InlineData("/repo/tools/Generated/A.cs")]
@@ -33,6 +35,7 @@ public sealed class AuthorSourcesTests
                 }
 
                 void Missing(Stream stream) => _ = stream.ReadAsync(Memory<byte>.Empty);
+                async void Block(Task task) { task.Wait(); await Task.Yield(); }
             }
             """;
 

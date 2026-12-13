@@ -2,9 +2,9 @@
 
 Rule ID | Category | Severity | Notes
 --------|----------|----------|------
-PCORE001 | PCore | Error | Name ambiguous arguments
-PCORE002 | PCore | Error | Read current UTC time through TimeProvider
-PCORE003 | PCore | Error | Avoid cancellation token sentinels
-PCORE004 | PCore | Error | Use declared cancellation tokens
-PCORE005 | PCore | Error | Forward available cancellation tokens
-PCORE006 | PCore | Error | Propagate cancellation from the entry point
+PANALYZERS001 | PAnalyzers | Error | Name ambiguous arguments
+PANALYZERS002 | PAnalyzers | Error | Read current UTC time through TimeProvider
+PANALYZERS003 | PAnalyzers | Error | Avoid cancellation token sentinels
+PANALYZERS004 | PAnalyzers | Error | Use declared cancellation tokens
+PANALYZERS005 | PAnalyzers | Error | Forward available cancellation tokens
+PANALYZERS006 | PAnalyzers | Error | Propagate cancellation from the entry point

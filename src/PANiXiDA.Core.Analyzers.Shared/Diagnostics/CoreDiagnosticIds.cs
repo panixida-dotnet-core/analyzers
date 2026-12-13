@@ -2,10 +2,10 @@ namespace PANiXiDA.Core.Analyzers.Shared.Diagnostics;
 
 internal static class CoreDiagnosticIds
 {
-    internal const string NamedArgument = "PCORE001";
-    internal const string CurrentTime = "PCORE002";
-    internal const string Sentinel = "PCORE003";
-    internal const string Unused = "PCORE004";
-    internal const string Forward = "PCORE005";
-    internal const string Missing = "PCORE006";
+    internal const string NamedArgument = "PANALYZERS001";
+    internal const string CurrentTime = "PANALYZERS002";
+    internal const string Sentinel = "PANALYZERS003";
+    internal const string Unused = "PANALYZERS004";
+    internal const string Forward = "PANALYZERS005";
+    internal const string Missing = "PANALYZERS006";
 }

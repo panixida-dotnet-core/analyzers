@@ -1,13 +1,12 @@
 using Microsoft.CodeAnalysis;
 
 using PANiXiDA.Core.Analyzers.Conventions;
-using PANiXiDA.Core.Analyzers.Shared.Diagnostics;
 
 namespace PANiXiDA.Core.Analyzers.UnitTests.Conventions;
 
 public sealed class CoreAnalyzerTests
 {
-    [Fact(DisplayName = "All Core diagnostics are enabled as errors")]
+    [Fact(DisplayName = "The package exposes six PAnalyzers diagnostics enabled as errors")]
     public void SupportedDiagnostics()
     {
         var analyzer = new CoreAnalyzer();
@@ -15,13 +14,10 @@ public sealed class CoreAnalyzerTests
         var rules = analyzer.SupportedDiagnostics;
 
         rules.Select(rule => rule.Id).ShouldBe([
-            CoreDiagnosticIds.NamedArgument,
-            CoreDiagnosticIds.CurrentTime,
-            CoreDiagnosticIds.Sentinel,
-            CoreDiagnosticIds.Unused,
-            CoreDiagnosticIds.Forward,
-            CoreDiagnosticIds.Missing
+            "PANALYZERS001", "PANALYZERS002", "PANALYZERS003",
+            "PANALYZERS004", "PANALYZERS005", "PANALYZERS006"
         ]);
+        rules.ShouldAllBe(rule => rule.Category == "PAnalyzers");
         rules.ShouldAllBe(rule => rule.IsEnabledByDefault && rule.DefaultSeverity == DiagnosticSeverity.Error);
     }
 }

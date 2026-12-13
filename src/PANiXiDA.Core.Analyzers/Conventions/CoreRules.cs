@@ -8,7 +8,7 @@ namespace PANiXiDA.Core.Analyzers.Conventions;
 
 internal static class CoreRules
 {
-    private const string Category = "PCore";
+    private const string Category = "PAnalyzers";
     private const string NameArgumentTitle = "Name ambiguous arguments";
     private const string NameArgumentMessage = "Name this argument when passing a literal null, default, boolean or three or more arguments";
     private const string UseUtcTitle = "Use a UTC time provider";

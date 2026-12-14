@@ -10,17 +10,11 @@ internal static class XunitWorkspace
     internal const string ProjectDirectory = "/repo/tests/Example/";
     internal const string Document = ProjectDirectory + "ReadTests.cs";
 
-    internal static async Task<string[]> Check(string source, string? option = "true", string path = Document,
+    internal static async Task<string[]> Check(string source, string path = Document,
         string? projectDirectory = ProjectDirectory)
     {
         using var workspace = new ConventionWorkspace();
         var project = workspace.Add("", path).WithText(SourceText.From(source)).Project;
-        if (option is not null)
-        {
-            var config = SourceText.From($"[*.cs]\npanixida_xunit_conventions = {option}");
-            project = project.AddAnalyzerConfigDocument(".editorconfig", config, filePath: "/repo/.editorconfig").Project;
-        }
-
         if (projectDirectory is not null)
         {
             var global = SourceText.From($"""

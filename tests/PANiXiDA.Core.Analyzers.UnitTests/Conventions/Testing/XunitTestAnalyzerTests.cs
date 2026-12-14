@@ -15,15 +15,31 @@ public sealed class XunitTestAnalyzerTests
         }
         """;
 
-    [Theory(DisplayName = "The test policy requires an explicit opt-in even for xUnit projects")]
-    [InlineData(null)]
-    [InlineData("false")]
-    [InlineData("invalid")]
-    public async Task Disabled(string? value)
+    [Fact(DisplayName = "All xUnit conventions apply without an analyzer configuration file")]
+    public async Task EnabledByDefault()
     {
-        var diagnostics = await Check(MissingDisplayName, option: value);
+        const string source = $$"""
+            using Xunit;
+            class Sample
+            {
+                [Fact]
+                public void Run() { }
 
-        diagnostics.ShouldBeEmpty();
+                [Theory(DisplayName = "Invalid")]
+                [InlineData(true)]
+                public void {{Method}}(bool value)
+                {
+                    var actual = value;
+
+                    Assert.True(actual);
+                }
+            }
+            """;
+
+        var diagnostics = await Check(source, projectDirectory: null);
+
+        diagnostics.ShouldBe([CoreDiagnosticIds.TestDisplayName, CoreDiagnosticIds.TestDescription,
+            CoreDiagnosticIds.TestMethodName, CoreDiagnosticIds.TestBody]);
     }
 
     [Theory(DisplayName = "Test documents follow the tests root and exclude only build output directories")]

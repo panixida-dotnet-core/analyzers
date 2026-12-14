@@ -14,7 +14,7 @@ PANALYZERS009 | PAnalyzers | Error | Declare and register the configuration opti
 PANALYZERS010 | PAnalyzers | Error | Register configuration options and call `ValidateOnStart()` on every `AddOptions<T>()` chain, including named registrations in other projects
 PANALYZERS011 | PAnalyzers | Error | Declare configuration options in a dedicated Options subdirectory
 PANALYZERS012 | PAnalyzers | Error | Check the input to `!` through all casts, including user-defined conversions, for null values and potentially null defaults
-PANALYZERS013 | PAnalyzers | Error | Declare an xUnit display name (opt-in)
-PANALYZERS014 | PAnalyzers | Error | Describe the test condition (opt-in)
-PANALYZERS015 | PAnalyzers | Error | Name the xUnit test by behavior and condition (opt-in)
-PANALYZERS016 | PAnalyzers | Error | Separate the final assertion section (opt-in)
+PANALYZERS013 | PAnalyzers | Error | Declare an xUnit display name
+PANALYZERS014 | PAnalyzers | Error | Describe the test condition
+PANALYZERS015 | PAnalyzers | Error | Name the xUnit test by behavior and condition
+PANALYZERS016 | PAnalyzers | Error | Separate the final assertion section

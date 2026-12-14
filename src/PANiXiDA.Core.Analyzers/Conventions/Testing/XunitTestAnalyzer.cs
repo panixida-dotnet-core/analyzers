@@ -9,12 +9,10 @@ using PANiXiDA.Core.Analyzers.Sources;
 
 namespace PANiXiDA.Core.Analyzers.Conventions.Testing;
 
-/// <summary>Checks opted-in xUnit tests in compiled test documents.</summary>
+/// <summary>Checks xUnit conventions in compiled test documents.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class XunitTestAnalyzer : DiagnosticAnalyzer
 {
-    private const string EnabledOption = "panixida_xunit_conventions";
-
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         [CoreRules.TestDisplayName, CoreRules.TestDescription, CoreRules.TestMethodName, CoreRules.TestBody];
@@ -26,16 +24,13 @@ public sealed class XunitTestAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(start =>
         {
-            var options = start.Options.AnalyzerConfigOptionsProvider;
-            var sources = new AuthorSources(options.GlobalOptions);
+            var sources = new AuthorSources(start.Options.AnalyzerConfigOptionsProvider.GlobalOptions);
             var attributes = new XunitAttributes(start.Compilation);
             start.RegisterSyntaxNodeAction(node =>
             {
                 var method = (MethodDeclarationSyntax)node.Node;
-                var tree = method.SyntaxTree;
-                if (options.GetOptions(tree).TryGetValue(EnabledOption, out var enabled) &&
-                    bool.TryParse(enabled, out var active) && active &&
-                    sources.IsTestDocument(tree.FilePath) &&
+                if (method.AttributeLists.Count > 0 &&
+                    sources.IsTestDocument(method.SyntaxTree.FilePath) &&
                     attributes.Find(method, node.SemanticModel, node.CancellationToken) is { } attribute)
                 {
                     Analyze(node, method, attribute);

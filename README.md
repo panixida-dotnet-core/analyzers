@@ -86,22 +86,13 @@ Some diagnostics require a manual decision. The code fix provider skips changes 
 
 The package requires no runtime configuration. Individual diagnostic settings in `.editorconfig` take precedence over the category setting.
 
-### Optional xUnit conventions
-
-To enable the test conventions, add this section to the repository's `.editorconfig`.
-
-```ini
-[tests/**/*.cs]
-panixida_xunit_conventions = true
-```
-
-These checks apply to compiled test files under `tests/` outside `bin` and `obj`, including files marked as generated. They recognize xUnit Fact and Theory attributes, their aliases and derived attributes. The checks use source text and syntax. They cannot assess English fluency or the intent of a test. Keep analyzers enabled during builds because formatting may skip generated files.
-
 ### Source directories
 
 Both the project and the source file must be under an eligible root. The analyzer uses `SolutionDir` or the directory containing `DirectoryBuildPropsPath` when the host exposes those properties. Otherwise, it uses the SDK's `ProjectDir` to find the nearest enclosing `src`, `tests`, or `tools` directory.
 
 Directory matching is case-insensitive. A nested folder inside a project does not change its scope. Standalone compilations without project information use the file path.
+
+xUnit conventions apply by default to compiled tests under `tests/` outside `bin` and `obj`. Keep analyzers enabled during builds because `dotnet format` may skip files marked as generated.
 
 ## Development
 

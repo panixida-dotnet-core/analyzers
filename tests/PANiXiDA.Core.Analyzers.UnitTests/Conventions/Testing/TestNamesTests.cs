@@ -18,6 +18,7 @@ public sealed class TestNamesTests
     [InlineData("Reader should return data when request is valid ")]
     [InlineData("Reader should return data when request is valid\n")]
     [InlineData("1 reader should return data when request is valid")]
+    [InlineData("[Reader] should return data when request is valid")]
     [InlineData("Клиент should return data when request is valid")]
     [InlineData("Reader should return données when request is valid")]
     [InlineData("Reader should return \\data when request is valid")]

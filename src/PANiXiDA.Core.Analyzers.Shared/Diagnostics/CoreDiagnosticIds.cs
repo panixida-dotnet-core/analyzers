@@ -18,4 +18,7 @@ internal static class CoreDiagnosticIds
     internal const string TestDescription = "PANALYZERS014";
     internal const string TestMethodName = "PANALYZERS015";
     internal const string TestBody = "PANALYZERS016";
+    internal const string TokenParameterOrder = "PANALYZERS017";
+    internal const string TokenArgumentOrder = "PANALYZERS018";
+    internal const string MemberOrder = "PANALYZERS019";
 }

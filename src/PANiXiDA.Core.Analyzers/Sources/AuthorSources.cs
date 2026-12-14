@@ -51,6 +51,23 @@ internal sealed class AuthorSources
         (ProjectPath is null || IsProductionProject) &&
         Path.IsPathRooted(path) && GetScope(Path.GetFullPath(path)) == SourceScope.Production;
 
+    internal bool IsAuthorDocument(SyntaxTree tree)
+    {
+        if (!Path.IsPathRooted(tree.FilePath) || ProjectPath is not null && !IsWithinAuthorRoots(ProjectPath))
+        {
+            return false;
+        }
+
+        var path = Normalize(Path.GetFullPath(tree.FilePath));
+        return IsWithinAuthorRoots(path) && !path.Split(Separator).Any(Excluded.Contains);
+    }
+
+    private bool IsWithinAuthorRoots(string path) =>
+        root is null
+            ? path.Split(Separator).Any(part => Classify(part) != SourceScope.Excluded)
+            : path.StartsWith(root, StringComparison.OrdinalIgnoreCase) &&
+                Classify(path.Substring(root.Length).Split(Separator)[0]) != SourceScope.Excluded;
+
     internal bool IsTestDocument(string path) =>
         (ProjectPath is null || IsTestPath(ProjectPath)) &&
         Path.IsPathRooted(path) && IsTestPath(Normalize(Path.GetFullPath(path)));

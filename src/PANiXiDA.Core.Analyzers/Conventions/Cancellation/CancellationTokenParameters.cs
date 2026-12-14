@@ -31,7 +31,7 @@ internal static class CancellationTokenParameters
         }
     }
 
-    private static bool HasFixedSignature(IMethodSymbol method) =>
+    internal static bool HasFixedSignature(IMethodSymbol method) =>
         method.IsOverride || !method.ExplicitInterfaceImplementations.IsEmpty ||
         method.ContainingType.AllInterfaces.SelectMany(type => type.GetMembers(method.Name)).Any(member =>
             SymbolEqualityComparer.Default.Equals(method.ContainingType.FindImplementationForInterfaceMember(member), method));

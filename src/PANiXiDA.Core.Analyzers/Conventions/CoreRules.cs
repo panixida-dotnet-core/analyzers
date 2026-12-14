@@ -43,6 +43,13 @@ internal static class CoreRules
     private const string TestBodyTitle = "Separate the final assertion section";
     private const string TestBodyMessage = "Use a block body and separate the final assertion section from the preceding statements with a blank line";
 
+    private const string TokenParameterOrderTitle = "Declare CancellationToken parameters last";
+    private const string TokenParameterOrderMessage = "Declare CancellationToken parameter '{0}' last in the signature";
+    private const string TokenArgumentOrderTitle = "Write CancellationToken arguments last";
+    private const string TokenArgumentOrderMessage = "Write the argument for CancellationToken parameter '{0}' last in the call";
+    private const string MemberOrderTitle = "Order type members consistently";
+    private const string MemberOrderMessage = "Place {0} before {1} on line {2} according to {3} order";
+
     private static readonly string[] CompilationTags = [WellKnownDiagnosticTags.CompilationEnd];
 
     internal static readonly DiagnosticDescriptor NameArgument = Rule(
@@ -92,6 +99,15 @@ internal static class CoreRules
 
     internal static readonly DiagnosticDescriptor TestBody = Rule(
         CoreDiagnosticIds.TestBody, TestBodyTitle, TestBodyMessage);
+
+    internal static readonly DiagnosticDescriptor TokenParameterOrder = Rule(
+        CoreDiagnosticIds.TokenParameterOrder, TokenParameterOrderTitle, TokenParameterOrderMessage);
+
+    internal static readonly DiagnosticDescriptor TokenArgumentOrder = Rule(
+        CoreDiagnosticIds.TokenArgumentOrder, TokenArgumentOrderTitle, TokenArgumentOrderMessage);
+
+    internal static readonly DiagnosticDescriptor MemberOrder = Rule(
+        CoreDiagnosticIds.MemberOrder, MemberOrderTitle, MemberOrderMessage);
 
     internal static ImmutableArray<DiagnosticDescriptor> All { get; } =
         [NameArgument, UseUtc, AvoidSentinel, UseToken, ForwardToken, RequireToken, BlockingAsyncCall, AsyncVoid,

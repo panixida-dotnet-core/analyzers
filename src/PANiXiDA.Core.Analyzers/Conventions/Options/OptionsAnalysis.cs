@@ -118,14 +118,13 @@ internal sealed class OptionsAnalysis
     {
         var compilation = context.Compilation;
         var infrastructure = ApplicationOptionsValidatorScope.RegistrationAssembly(compilation.Assembly.Name);
-        foreach (var options in OptionsTypes.InAssembly(compilation.Assembly, context.CancellationToken))
+        var inaccessible = OptionsTypes.InAssembly(compilation.Assembly, context.CancellationToken)
+            .Where(options => !ApplicationOptionsValidatorScope.IsAccessible(compilation, options, infrastructure));
+        foreach (var options in inaccessible)
         {
-            if (!ApplicationOptionsValidatorScope.IsAccessible(compilation, options, infrastructure))
-            {
-                var location = declarations.Contains(options) ? declarations.First(options) : Location.None;
-                context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsValidator, location, options,
-                    infrastructure, ExposeOptions));
-            }
+            var location = declarations.Contains(options) ? declarations.First(options) : Location.None;
+            context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsValidator, location, options,
+                infrastructure, ExposeOptions));
         }
     }
 

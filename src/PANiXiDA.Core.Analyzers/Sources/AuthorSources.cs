@@ -42,11 +42,13 @@ internal sealed class AuthorSources
 
     internal string? ProjectPath { get; }
 
+    internal bool IsProductionProject => ProjectPath is not null && GetScope(ProjectPath) == SourceScope.Production;
+
     internal SourceScope For(SyntaxTree tree) =>
         excludedProject ? SourceScope.Excluded : scopes.GetOrAdd(tree, file => GetScope(file.FilePath));
 
     internal bool IsProductionDocument(string path) =>
-        (ProjectPath is null || GetScope(ProjectPath) == SourceScope.Production) &&
+        (ProjectPath is null || IsProductionProject) &&
         Path.IsPathRooted(path) && GetScope(Path.GetFullPath(path)) == SourceScope.Production;
 
     private static string? ConfiguredRoot(AnalyzerConfigOptions options)

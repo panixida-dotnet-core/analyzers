@@ -41,6 +41,9 @@ internal static class OptionsTypes
         return compilation.IsSymbolAccessibleWithin(options, compilation.Assembly);
     }
 
+    internal static IEnumerable<INamedTypeSymbol> InAssembly(IAssemblySymbol assembly, CancellationToken token) =>
+        FindOptions(assembly.GlobalNamespace, token);
+
     internal static IEnumerable<INamedTypeSymbol> FromApplication(Compilation compilation, CancellationToken token)
     {
         var assembly = compilation.Assembly.Name;
@@ -52,7 +55,7 @@ internal static class OptionsTypes
         var sibling = assembly.Substring(0, assembly.Length - Infrastructure.Length) + Application;
         foreach (var reference in compilation.SourceModule.ReferencedAssemblySymbols.Where(item => item.Name == sibling))
         {
-            var options = FindOptions(reference.GlobalNamespace, token);
+            var options = InAssembly(reference, token);
             foreach (var type in options.Where(item => AccessibleToValidator(item, compilation)))
             {
                 yield return type;

@@ -20,18 +20,18 @@ internal sealed class OptionsAnalysis
     private readonly ConcurrentBag<SyntaxTree> sources = [];
     private readonly OptionsContracts contracts;
     private readonly OptionsRegistrations registrations;
-    private readonly string? projectPath;
+    private readonly AuthorSources scope;
 
-    private OptionsAnalysis(Compilation compilation, string? projectPath)
+    private OptionsAnalysis(Compilation compilation, AuthorSources scope)
     {
         contracts = new OptionsContracts(compilation);
         registrations = new OptionsRegistrations(contracts);
-        this.projectPath = projectPath;
+        this.scope = scope;
     }
 
     internal static void Register(CompilationStartAnalysisContext start, AuthorSources scope)
     {
-        var analysis = new OptionsAnalysis(start.Compilation, scope.ProjectPath);
+        var analysis = new OptionsAnalysis(start.Compilation, scope);
         start.RegisterSyntaxTreeAction(context =>
         {
             if (scope.For(context.Tree) == SourceScope.Production)
@@ -62,7 +62,8 @@ internal sealed class OptionsAnalysis
 
     private void Analyze(CompilationAnalysisContext context)
     {
-        if (sources.IsEmpty)
+        var anchor = sources.OrderBy(tree => tree.FilePath, StringComparer.Ordinal).FirstOrDefault();
+        if (anchor is null && !scope.IsProductionProject)
         {
             return;
         }
@@ -89,27 +90,49 @@ internal sealed class OptionsAnalysis
                     OptionsTypes.DirectoryName(options)));
             }
 
-            if (application)
-            {
-                var infrastructure = ApplicationOptionsValidatorScope.RegistrationAssembly(compilation.Assembly.Name);
-                if (!ApplicationOptionsValidatorScope.IsAccessible(compilation, options, infrastructure))
-                {
-                    context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsValidator, location, options,
-                        infrastructure, ExposeOptions));
-                }
-            }
-            else
+            if (!application)
             {
                 CheckRegistration(context, options, location, fromApplication: false);
             }
         }
 
+        if (application)
+        {
+            CheckApplicationAccessibility(context);
+        }
+
         foreach (var options in OptionsTypes.FromApplication(compilation, context.CancellationToken))
         {
-            var anchor = sources.OrderBy(tree => tree.FilePath, StringComparer.Ordinal).First();
-            CheckRegistration(context, options, Location.Create(anchor, default), fromApplication: true);
+            if (anchor is not null)
+            {
+                CheckRegistration(context, options, Location.Create(anchor, default), fromApplication: true);
+            }
+            else if (ApplicationOptionsValidatorScope.CountNamesakes(compilation.Assembly, options) is not 1 and var count)
+            {
+                ReportNamesakeCount(context, options, Location.None, count);
+            }
         }
     }
+
+    private void CheckApplicationAccessibility(CompilationAnalysisContext context)
+    {
+        var compilation = context.Compilation;
+        var infrastructure = ApplicationOptionsValidatorScope.RegistrationAssembly(compilation.Assembly.Name);
+        var inaccessible = OptionsTypes.InAssembly(compilation.Assembly, context.CancellationToken)
+            .Where(options => !ApplicationOptionsValidatorScope.IsAccessible(compilation, options, infrastructure));
+        foreach (var options in inaccessible)
+        {
+            var location = declarations.Contains(options) ? declarations.First(options) : Location.None;
+            context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsValidator, location, options,
+                infrastructure, ExposeOptions));
+        }
+    }
+
+    private static void ReportNamesakeCount(CompilationAnalysisContext context, INamedTypeSymbol options,
+        Location location, int count) =>
+        context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsValidator, location, options,
+            context.Compilation.Assembly.Name, $"declare exactly one top-level '{options.Name}{OptionsTypes.ValidatorSuffix}' " +
+                $"in the expected namespaces (found {count})"));
 
     private void CheckRegistration(CompilationAnalysisContext context, INamedTypeSymbol options, Location location,
         bool fromApplication)
@@ -123,9 +146,7 @@ internal sealed class OptionsAnalysis
         }
         else if (fromApplication && ApplicationOptionsValidatorScope.CountNamesakes(context.Compilation.Assembly, options) is > 1 and var count)
         {
-            context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsValidator, location, options, assembly,
-                $"declare exactly one top-level '{options.Name}{OptionsTypes.ValidatorSuffix}' " +
-                $"in the expected namespaces (found {count})"));
+            ReportNamesakeCount(context, options, location, count);
         }
         else if (validators.Length == 1)
         {
@@ -153,7 +174,7 @@ internal sealed class OptionsAnalysis
     private void CheckValidator(CompilationAnalysisContext context, INamedTypeSymbol options,
         INamedTypeSymbol validator, Location location, bool fromApplication)
     {
-        if (!declarations.HasExpectedLocation(validator, options, projectPath, fromApplication))
+        if (!declarations.HasExpectedLocation(validator, options, scope.ProjectPath, fromApplication))
         {
             var expected = fromApplication ? $"<Area>/Options/{OptionsTypes.DirectoryName(options)}" : "the options directory";
             Report($"declare '{validator.Name}.cs' in {expected}");

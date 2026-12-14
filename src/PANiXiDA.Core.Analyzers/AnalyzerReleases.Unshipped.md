@@ -18,3 +18,6 @@ PANALYZERS013 | PAnalyzers | Error | Declare an xUnit display name
 PANALYZERS014 | PAnalyzers | Error | Describe the test condition
 PANALYZERS015 | PAnalyzers | Error | Name the xUnit test by behavior and condition
 PANALYZERS016 | PAnalyzers | Error | Separate the final assertion section
+PANALYZERS017 | PAnalyzers | Error | Declare CancellationToken parameters last
+PANALYZERS018 | PAnalyzers | Error | Write CancellationToken arguments last
+PANALYZERS019 | PAnalyzers | Error | Order members by kind, accessibility, static and readonly modifiers

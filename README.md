@@ -80,7 +80,7 @@ dotnet format --verify-no-changes --severity warn --no-restore
 dotnet build --no-restore
 ```
 
-Some diagnostics require a manual decision. The code fix provider skips changes that could alter overload selection, method signatures, exception handling, or cancellation and timeout behavior.
+Some diagnostics require a manual decision. The code fix provider skips changes that could alter overload selection, method signatures, exception handling, initialization order, argument evaluation, or cancellation and timeout behavior.
 
 ## Configuration
 

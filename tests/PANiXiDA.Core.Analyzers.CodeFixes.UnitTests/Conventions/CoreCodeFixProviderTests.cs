@@ -22,6 +22,18 @@ public sealed class CoreCodeFixProviderTests
         fixable.ShouldNotContain(CoreDiagnosticIds.OptionsDirectory);
     }
 
+    [Fact(DisplayName = "Ordering diagnostics never change signatures, evaluation or initialization order automatically")]
+    public void OrderingRequiresManualChanges()
+    {
+        var provider = new CoreCodeFixProvider();
+
+        var fixable = provider.FixableDiagnosticIds;
+
+        fixable.ShouldNotContain(CoreDiagnosticIds.TokenParameterOrder);
+        fixable.ShouldNotContain(CoreDiagnosticIds.TokenArgumentOrder);
+        fixable.ShouldNotContain(CoreDiagnosticIds.MemberOrder);
+    }
+
     [Fact(DisplayName = "Test names, descriptions and assertions require author decisions")]
     public void TestConventionsRequireManualChanges()
     {

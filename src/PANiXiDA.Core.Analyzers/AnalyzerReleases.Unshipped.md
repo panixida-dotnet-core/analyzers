@@ -13,3 +13,4 @@ PANALYZERS008 | PAnalyzers | Error | Avoid async void methods and callbacks
 PANALYZERS009 | PAnalyzers | Error | Declare and register the configuration options validator in the expected layer
 PANALYZERS010 | PAnalyzers | Error | Register configuration options and call `ValidateOnStart()` on every `AddOptions<T>()` chain, including named registrations in other projects
 PANALYZERS011 | PAnalyzers | Error | Declare configuration options in a dedicated Options subdirectory
+PANALYZERS012 | PAnalyzers | Error | Check the input to `!` through all casts, including user-defined conversions, for null values and potentially null defaults

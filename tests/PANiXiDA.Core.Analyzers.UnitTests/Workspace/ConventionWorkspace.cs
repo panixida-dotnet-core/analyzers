@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 
 using PANiXiDA.Core.Analyzers.Conventions;
+using PANiXiDA.Core.Analyzers.Conventions.Nullability;
 using PANiXiDA.Core.Analyzers.Conventions.Options;
 
 namespace PANiXiDA.Core.Analyzers.UnitTests.Workspace;
@@ -40,7 +41,8 @@ internal sealed class ConventionWorkspace : IDisposable
         var compilation = (await project.GetCompilationAsync(Token))!;
         compilation.GetDiagnostics(Token).Where(item => item.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
         var diagnostics = await compilation.WithAnalyzers(
-            [new CoreAnalyzer(), new GeneratedOptionsRegistrationAnalyzer()], project.AnalyzerOptions).GetAnalyzerDiagnosticsAsync(Token);
+            [new CoreAnalyzer(), new GeneratedOptionsRegistrationAnalyzer(), new NullForgivingAnalyzer()], project.AnalyzerOptions)
+            .GetAnalyzerDiagnosticsAsync(Token);
         diagnostics.ShouldAllBe(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
         return [.. diagnostics.OrderBy(item => item.Location.SourceSpan.Start)];
     }

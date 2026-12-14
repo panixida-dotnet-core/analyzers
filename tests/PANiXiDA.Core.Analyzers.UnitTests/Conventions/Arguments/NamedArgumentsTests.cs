@@ -43,8 +43,10 @@ public sealed class NamedArgumentsTests
 
         var diagnostics = await Analyze(code);
 
-        diagnostics.ShouldAllBe(item => item.Id == CoreDiagnosticIds.NamedArgument);
-        diagnostics.Select(Text).ShouldBe(["true", "false", "true", "false", "true", "((object)null!)", "(bool)(false)", "default(bool)", "default", "1", "3"]);
+        diagnostics.ShouldAllBe(item => item.Id == CoreDiagnosticIds.NamedArgument || item.Id == CoreDiagnosticIds.SuppressedNull);
+        Text(diagnostics.Single(item => item.Id == CoreDiagnosticIds.SuppressedNull)).ShouldBe("null!");
+        diagnostics.Where(item => item.Id == CoreDiagnosticIds.NamedArgument).Select(Text)
+            .ShouldBe(["true", "false", "true", "false", "true", "((object)null!)", "(bool)(false)", "default(bool)", "default", "1", "3"]);
     }
 
     [Theory(DisplayName = "Expression trees allow named arguments starting with C# 14")]

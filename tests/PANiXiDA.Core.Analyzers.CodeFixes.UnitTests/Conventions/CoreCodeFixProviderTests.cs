@@ -22,6 +22,14 @@ public sealed class CoreCodeFixProviderTests
         fixable.ShouldNotContain(CoreDiagnosticIds.OptionsDirectory);
     }
 
+    [Fact(DisplayName = "Suppressions require an explicit choice of value or nullability contract")]
+    public void SuppressedNullRequiresManualChanges()
+    {
+        var provider = new CoreCodeFixProvider();
+
+        provider.FixableDiagnosticIds.ShouldNotContain(CoreDiagnosticIds.SuppressedNull);
+    }
+
     [Theory(DisplayName = "Fix All edits only requested documents and preserves nested changes")]
     [InlineData(FixAllScope.Document, 2)]
     [InlineData(FixAllScope.Project, 1)]

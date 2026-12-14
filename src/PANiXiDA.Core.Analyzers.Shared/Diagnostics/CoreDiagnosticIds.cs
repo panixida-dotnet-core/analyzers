@@ -13,4 +13,5 @@ internal static class CoreDiagnosticIds
     internal const string OptionsValidator = "PANALYZERS009";
     internal const string OptionsStartup = "PANALYZERS010";
     internal const string OptionsDirectory = "PANALYZERS011";
+    internal const string SuppressedNull = "PANALYZERS012";
 }

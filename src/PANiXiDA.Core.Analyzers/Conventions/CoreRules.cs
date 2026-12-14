@@ -25,6 +25,8 @@ internal static class CoreRules
     private const string BlockingAsyncCallMessage = "Avoid blocking with '{0}'. Await the operation and preserve its cancellation and timeout behavior";
     private const string AsyncVoidTitle = "Avoid async void callables";
     private const string AsyncVoidMessage = "Use a task-returning method or delegate so callers can await completion and observe exceptions";
+    private const string SuppressedNullTitle = "Avoid suppressing null values";
+    private const string SuppressedNullMessage = "Provide a non-null value or allow null explicitly instead of suppressing a null or potentially null default";
 
     private const string OptionsValidatorTitle = "Register the configuration options validator in the expected layer";
     private const string OptionsStartupTitle = "Register configuration options and validate on startup";
@@ -57,6 +59,9 @@ internal static class CoreRules
 
     internal static readonly DiagnosticDescriptor AsyncVoid = Rule(
         CoreDiagnosticIds.AsyncVoid, AsyncVoidTitle, AsyncVoidMessage);
+
+    internal static readonly DiagnosticDescriptor SuppressedNull = Rule(
+        CoreDiagnosticIds.SuppressedNull, SuppressedNullTitle, SuppressedNullMessage);
 
     internal static readonly DiagnosticDescriptor OptionsValidator = CompilationRule(
         CoreDiagnosticIds.OptionsValidator, OptionsValidatorTitle, OptionsRequirement);

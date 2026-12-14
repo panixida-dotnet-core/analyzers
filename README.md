@@ -2,7 +2,7 @@
 
 `PANiXiDA.Core.Analyzers` is a development-only NuGet package that checks shared C# conventions during compilation and in Roslyn-based editors.
 
-The package includes a Roslyn analyzer, a code fix provider, and their shared assembly. It adds no runtime dependencies to the application.
+The package includes Roslyn analyzers, a code fix provider, and their shared assembly. It adds no runtime dependencies to the application.
 
 ## Status
 
@@ -51,7 +51,7 @@ With Central Package Management, pin the version in `Directory.Packages.props`. 
 
 ## Analyzer conventions
 
-Authored-source checks run under `src/`. Some also cover `tests/` and `tools/`. Authored-source discovery skips `bin`, `obj`, `Generated` and `Migrations`. The options analyzer also checks the cross-project validator contract in compiled declarations and requires `ValidateOnStart()` on generated registrations outside the owning project. Use `dotnet build` because `dotnet format` can skip these files.
+Authored-source checks run under `src/`. Some also cover `tests/` and `tools/`. Authored-source discovery skips `bin`, `obj`, `Generated` and `Migrations`. The options analyzer also checks the cross-project validator contract in compiled declarations and requires `ValidateOnStart()` on generated registrations outside the owning project. Some checks include compiled production documents marked as generated. Use `dotnet build` because `dotnet format` can skip these files.
 
 Application options must be accessible from their module’s Infrastructure project, including when the options type is generated. Each options type needs one top-level validator of the expected name across its `<Area>/Options/<Name>` namespaces. Generated validator declarations count toward uniqueness. Infrastructure projects without authored C# are checked for the validator by name, and violations without an authored location are reported at the project level.
 

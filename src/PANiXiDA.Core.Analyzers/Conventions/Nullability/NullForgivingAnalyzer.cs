@@ -9,7 +9,7 @@ using PANiXiDA.Core.Analyzers.Sources;
 
 namespace PANiXiDA.Core.Analyzers.Conventions.Nullability;
 
-/// <summary>Checks null-forgiving expressions in compiled production documents.</summary>
+/// <summary>Checks the source of a null-forgiving expression through parentheses, casts and nested suppressions.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class NullForgivingAnalyzer : DiagnosticAnalyzer
 {
@@ -29,7 +29,7 @@ public sealed class NullForgivingAnalyzer : DiagnosticAnalyzer
             {
                 var suppression = (PostfixUnaryExpressionSyntax)node.Node;
                 if (sources.IsProductionDocument(suppression.SyntaxTree.FilePath) &&
-                    SuppressesNull(suppression.Operand, node.SemanticModel, node.CancellationToken) &&
+                    HasNullSource(suppression.Operand, node.SemanticModel, node.CancellationToken) &&
                     !exceptions.Allows(suppression, node.SemanticModel, node.CancellationToken))
                 {
                     node.ReportDiagnostic(Diagnostic.Create(CoreRules.SuppressedNull, suppression.GetLocation()));
@@ -38,13 +38,13 @@ public sealed class NullForgivingAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    private static bool SuppressesNull(ExpressionSyntax operand, SemanticModel model, CancellationToken token) =>
+    private static bool HasNullSource(ExpressionSyntax operand, SemanticModel model, CancellationToken token) =>
         operand switch
         {
-            ParenthesizedExpressionSyntax parentheses => SuppressesNull(parentheses.Expression, model, token),
-            CastExpressionSyntax cast => SuppressesNull(cast.Expression, model, token),
+            ParenthesizedExpressionSyntax parentheses => HasNullSource(parentheses.Expression, model, token),
+            CastExpressionSyntax cast => HasNullSource(cast.Expression, model, token),
             PostfixUnaryExpressionSyntax nested when nested.IsKind(SyntaxKind.SuppressNullableWarningExpression) =>
-                SuppressesNull(nested.Operand, model, token),
+                HasNullSource(nested.Operand, model, token),
             DefaultExpressionSyntax => CanBeNull(model.GetTypeInfo(operand, token).Type),
             LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.DefaultLiteralExpression) =>
                 CanBeNull(model.GetTypeInfo(operand, token).ConvertedType),

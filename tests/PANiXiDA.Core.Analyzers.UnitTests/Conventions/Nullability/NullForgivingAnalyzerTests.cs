@@ -71,6 +71,27 @@ public sealed class NullForgivingAnalyzerTests
         diagnostics.Count(item => item.Id == CoreDiagnosticIds.SuppressedNull).ShouldBe(expected ? 1 : 0);
     }
 
+    [Theory(DisplayName = "Casts are checked by their source even when a conversion operator creates an object")]
+    [InlineData("new Wrapper()", "default(string)", true)]
+    [InlineData("null", "default(string)", true)]
+    [InlineData("new Wrapper()", "input", false)]
+    [InlineData("null", "input", false)]
+    public async Task UserDefinedCastSources(string result, string operand, bool expected)
+    {
+        var source = $$"""
+            #nullable enable
+            public sealed class Wrapper
+            {
+                public static explicit operator Wrapper?(string? value) => {{result}};
+                public static Wrapper Create(string? input) => ((Wrapper){{operand}})!;
+            }
+            """;
+
+        var diagnostics = await Analyze(source);
+
+        diagnostics.Select(item => item.Id).ShouldBe(expected ? [CoreDiagnosticIds.SuppressedNull] : Array.Empty<string>());
+    }
+
     [Fact(DisplayName = "Each suppression is reported at its own source expression")]
     public async Task Locations()
     {

@@ -51,6 +51,26 @@ internal sealed class AuthorSources
         (ProjectPath is null || IsProductionProject) &&
         Path.IsPathRooted(path) && GetScope(Path.GetFullPath(path)) == SourceScope.Production;
 
+    internal bool IsTestDocument(string path) =>
+        (ProjectPath is null || IsTestPath(ProjectPath)) &&
+        Path.IsPathRooted(path) && IsTestPath(Normalize(Path.GetFullPath(path)));
+
+    private bool IsTestPath(string path)
+    {
+        if (root is not null && !path.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var parts = path.Substring(root?.Length ?? 0).Split(Separator);
+        var sourceRoot = root is null
+            ? parts.FirstOrDefault(part => Classify(part) != SourceScope.Excluded)
+            : parts[0];
+        return string.Equals(sourceRoot, Tests, StringComparison.OrdinalIgnoreCase) &&
+            !parts.Any(part => part.Equals(Binaries, StringComparison.OrdinalIgnoreCase) ||
+                part.Equals(IntermediateFiles, StringComparison.OrdinalIgnoreCase));
+    }
+
     private static string? ConfiguredRoot(AnalyzerConfigOptions options)
     {
         if (options.TryGetValue(SolutionDirectory, out var solution) &&

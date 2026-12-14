@@ -22,6 +22,19 @@ public sealed class CoreCodeFixProviderTests
         fixable.ShouldNotContain(CoreDiagnosticIds.OptionsDirectory);
     }
 
+    [Fact(DisplayName = "Test names, descriptions and assertions require author decisions")]
+    public void TestConventionsRequireManualChanges()
+    {
+        var provider = new CoreCodeFixProvider();
+
+        var fixable = provider.FixableDiagnosticIds;
+
+        fixable.ShouldNotContain(CoreDiagnosticIds.TestDisplayName);
+        fixable.ShouldNotContain(CoreDiagnosticIds.TestDescription);
+        fixable.ShouldNotContain(CoreDiagnosticIds.TestMethodName);
+        fixable.ShouldNotContain(CoreDiagnosticIds.TestBody);
+    }
+
     [Fact(DisplayName = "Suppressions require an explicit choice of value or nullability contract")]
     public void SuppressedNullRequiresManualChanges()
     {

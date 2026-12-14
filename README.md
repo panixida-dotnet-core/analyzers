@@ -92,6 +92,8 @@ Both the project and the source file must be under an eligible root. The analyze
 
 Directory matching is case-insensitive. A nested folder inside a project does not change its scope. Standalone compilations without project information use the file path.
 
+xUnit conventions apply by default to compiled tests under `tests/` outside `bin` and `obj`. Keep analyzers enabled during builds because `dotnet format` may skip files marked as generated.
+
 ## Development
 
 ### Restore

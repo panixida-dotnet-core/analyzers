@@ -34,6 +34,15 @@ internal static class CoreRules
     private const string OptionsRequirement = "For '{0}' in '{1}', {2}";
     private const string OptionsDirectoryMessage = "Declare '{0}' in exactly one matching source file at 'Options/{1}/{0}.cs'";
 
+    private const string TestDisplayNameTitle = "Declare an xUnit display name";
+    private const string TestDisplayNameMessage = "Set DisplayName to a non-blank string literal on this xUnit test attribute";
+    private const string TestDescriptionTitle = "Describe the test condition";
+    private const string TestDescriptionMessage = "Use a display name in the form '<subject> should <behavior>{0}' with the condition from the method name";
+    private const string TestMethodNameTitle = "Name the xUnit test by behavior and condition";
+    private const string TestMethodNameMessage = "Name this method using the pattern 'MethodName_Should_DoSomething_When_Condition'";
+    private const string TestBodyTitle = "Separate the final assertion section";
+    private const string TestBodyMessage = "Use a block body and separate the final assertion section from the preceding statements with a blank line";
+
     private static readonly string[] CompilationTags = [WellKnownDiagnosticTags.CompilationEnd];
 
     internal static readonly DiagnosticDescriptor NameArgument = Rule(
@@ -71,6 +80,18 @@ internal static class CoreRules
 
     internal static readonly DiagnosticDescriptor OptionsDirectory = CompilationRule(
         CoreDiagnosticIds.OptionsDirectory, OptionsDirectoryTitle, OptionsDirectoryMessage);
+
+    internal static readonly DiagnosticDescriptor TestDisplayName = Rule(
+        CoreDiagnosticIds.TestDisplayName, TestDisplayNameTitle, TestDisplayNameMessage);
+
+    internal static readonly DiagnosticDescriptor TestDescription = Rule(
+        CoreDiagnosticIds.TestDescription, TestDescriptionTitle, TestDescriptionMessage);
+
+    internal static readonly DiagnosticDescriptor TestMethodName = Rule(
+        CoreDiagnosticIds.TestMethodName, TestMethodNameTitle, TestMethodNameMessage);
+
+    internal static readonly DiagnosticDescriptor TestBody = Rule(
+        CoreDiagnosticIds.TestBody, TestBodyTitle, TestBodyMessage);
 
     internal static ImmutableArray<DiagnosticDescriptor> All { get; } =
         [NameArgument, UseUtc, AvoidSentinel, UseToken, ForwardToken, RequireToken, BlockingAsyncCall, AsyncVoid,

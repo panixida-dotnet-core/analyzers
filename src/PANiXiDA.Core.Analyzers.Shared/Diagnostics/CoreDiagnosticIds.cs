@@ -14,4 +14,8 @@ internal static class CoreDiagnosticIds
     internal const string OptionsStartup = "PANALYZERS010";
     internal const string OptionsDirectory = "PANALYZERS011";
     internal const string SuppressedNull = "PANALYZERS012";
+    internal const string TestDisplayName = "PANALYZERS013";
+    internal const string TestDescription = "PANALYZERS014";
+    internal const string TestMethodName = "PANALYZERS015";
+    internal const string TestBody = "PANALYZERS016";
 }

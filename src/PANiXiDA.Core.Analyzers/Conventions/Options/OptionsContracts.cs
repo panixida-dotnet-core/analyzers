@@ -49,9 +49,11 @@ internal sealed class OptionsContracts
         method is { Arity: 2, Name: "AddScoped" or "AddSingleton" or "AddTransient" } &&
         SymbolEqualityComparer.Default.Equals(method.ContainingType, services);
 
-    internal bool IsAddOptions(IMethodSymbol method) =>
-        method is { Arity: 1, Name: "AddOptions" } &&
-        SymbolEqualityComparer.Default.Equals(method.ContainingType, registrations);
+    internal INamedTypeSymbol? RegisteredOptions(IMethodSymbol method) =>
+        method is { Name: "AddOptions", Arity: 1 } && method.TypeArguments[0] is INamedTypeSymbol options &&
+        SymbolEqualityComparer.Default.Equals(method.ContainingType, registrations) &&
+        OptionsTypes.IsConfiguration(options)
+            ? options : null;
 
     internal bool IsValidateOnStart(IMethodSymbol method) =>
         method.Name == "ValidateOnStart" &&

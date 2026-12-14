@@ -15,11 +15,10 @@ internal sealed class OptionsRegistrations(OptionsContracts contracts)
     internal void Collect(IInvocationOperation call)
     {
         var method = call.TargetMethod;
-        if (contracts.IsAddOptions(method) && method.TypeArguments[0] is INamedTypeSymbol options &&
-            OptionsTypes.IsConfiguration(options))
+        if (contracts.RegisteredOptions(method) is { } options)
         {
             builders.Add((options, method.Parameters.Length == ServiceCollectionOnly,
-                HasStartupValidation(call), call.Syntax.GetLocation()));
+                HasStartupValidation(contracts, call), call.Syntax.GetLocation()));
         }
         else if (contracts.IsServiceRegistration(method) &&
             method.TypeArguments[0] is INamedTypeSymbol service && contracts.IsValidator(service))
@@ -38,7 +37,7 @@ internal sealed class OptionsRegistrations(OptionsContracts contracts)
     internal IEnumerable<(INamedTypeSymbol Options, Location Location)> Unvalidated =>
         builders.Where(item => !item.Validated).Select(item => (item.Options, item.Location));
 
-    private bool HasStartupValidation(IInvocationOperation registration)
+    internal static bool HasStartupValidation(OptionsContracts contracts, IInvocationOperation registration)
     {
         for (var step = Next(registration); step is not null; step = Next(step))
         {

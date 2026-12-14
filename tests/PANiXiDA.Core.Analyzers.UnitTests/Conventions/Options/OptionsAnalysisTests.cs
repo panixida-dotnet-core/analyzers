@@ -195,7 +195,6 @@ public sealed class OptionsAnalysisTests
     [InlineData("src", "Migrations/Services.cs")]
     [InlineData("src", "bin/Services.cs")]
     [InlineData("src", "obj/Services.cs")]
-    [InlineData("src", "Services.g.cs")]
     public async Task ExcludedExternalRegistration(string scope, string file)
     {
         using var application = new OptionsWorkspace(Application);

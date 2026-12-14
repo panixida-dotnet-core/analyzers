@@ -57,6 +57,9 @@ internal sealed class OptionsAnalysis
         start.RegisterCompilationEndAction(analysis.Analyze);
     }
 
+    internal static Diagnostic MissingStartupValidation(Location call, INamedTypeSymbol options, IAssemblySymbol assembly) =>
+        Diagnostic.Create(CoreRules.OptionsStartup, call, options, assembly.Name, ValidateBuilder);
+
     private void Analyze(CompilationAnalysisContext context)
     {
         if (sources.IsEmpty)
@@ -73,8 +76,7 @@ internal sealed class OptionsAnalysis
                 continue;
             }
 
-            context.ReportDiagnostic(Diagnostic.Create(CoreRules.OptionsStartup, call, options,
-                compilation.Assembly.Name, ValidateBuilder));
+            context.ReportDiagnostic(MissingStartupValidation(call, options, compilation.Assembly));
         }
 
         var application = compilation.Assembly.Name.EndsWith(OptionsTypes.Application, StringComparison.Ordinal);

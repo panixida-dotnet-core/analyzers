@@ -16,6 +16,15 @@ internal static class OptionsTypes
         type.GetMembers(Section).OfType<IFieldSymbol>().Any(field =>
             field is { DeclaredAccessibility: Accessibility.Public, IsConst: true, Type.SpecialType: SpecialType.System_String });
 
+    internal static bool IsExternalRegistration(INamedTypeSymbol options, IAssemblySymbol caller)
+    {
+        var owner = options.ContainingAssembly.Name;
+        var expected = owner.EndsWith(Application, StringComparison.Ordinal)
+            ? ApplicationOptionsValidatorScope.RegistrationAssembly(owner)
+            : owner;
+        return expected != caller.Name;
+    }
+
     internal static string DirectoryName(INamedTypeSymbol options) =>
         options.Name.Substring(0, options.Name.Length - Suffix.Length);
 

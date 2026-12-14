@@ -30,10 +30,20 @@ internal static class MemberOrder
                 continue;
             }
 
-            var reason = before.Kind != after.Kind ? KindOrder
-                : before.Access != after.Access ? AccessibilityOrder
-                : before.Instance != after.Instance ? StaticOrder
-                : ReadonlyOrder;
+            var reason = ReadonlyOrder;
+            if (before.Kind != after.Kind)
+            {
+                reason = KindOrder;
+            }
+            else if (before.Access != after.Access)
+            {
+                reason = AccessibilityOrder;
+            }
+            else if (before.Instance != after.Instance)
+            {
+                reason = StaticOrder;
+            }
+
             var line = previous.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
             context.ReportDiagnostic(Diagnostic.Create(CoreRules.MemberOrder, current.GetFirstToken().GetLocation(),
                 current.Kind(), previous.Kind(), line, reason));

@@ -51,6 +51,16 @@ internal sealed class OptionsWorkspace : IDisposable
         return this;
     }
 
+    internal OptionsWorkspace WithoutAuthoredSources()
+    {
+        foreach (var document in project.DocumentIds.ToArray())
+        {
+            project = project.RemoveDocument(document);
+        }
+
+        return this;
+    }
+
     internal OptionsWorkspace WithProjectDirectory()
     {
         var config = SourceText.From($"""

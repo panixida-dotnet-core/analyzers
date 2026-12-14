@@ -96,6 +96,82 @@ public sealed class ApplicationOptionsValidatorScopeTests
         }
     }
 
+    [Theory(DisplayName = "Infrastructure without authored sources requires one validator for Application options")]
+    [InlineData("src", false, 0, true)]
+    [InlineData("src", true, 0, true)]
+    [InlineData("src", true, 1, false)]
+    [InlineData("src", true, 2, true)]
+    [InlineData("tests", true, 0, false)]
+    [InlineData("tools", true, 0, false)]
+    public async Task InfrastructureWithoutAuthoredSources(string scope, bool generated, int validators, bool violates)
+    {
+        using var application = new OptionsWorkspace(Application);
+        application.WithOptions();
+        using var infrastructure = new OptionsWorkspace(Infrastructure, scope);
+        infrastructure.WithoutAuthoredSources().WithProjectDirectory();
+        await infrastructure.Reference(application);
+        if (generated)
+        {
+            infrastructure.Add("Anchor.g.cs", "namespace Shop.Infrastructure;");
+        }
+
+        for (var index = 0; index < validators; index++)
+        {
+            infrastructure.Add($"Generated/Validator{index}.g.cs", $$"""
+                namespace {{Infrastructure}}.Area{{index}}.Options.Store;
+                public class StoreOptionsValidator;
+                """);
+        }
+
+        var diagnostics = await infrastructure.Analyze();
+
+        if (violates)
+        {
+            diagnostics.ShouldHaveSingleItem().Id.ShouldBe(CoreDiagnosticIds.OptionsValidator);
+            diagnostics.Single().GetMessage().ShouldContain($"found {validators}");
+            diagnostics.Single().Location.IsInSource.ShouldBeFalse();
+        }
+        else
+        {
+            diagnostics.ShouldBeEmpty();
+        }
+    }
+
+    [Theory(DisplayName = "Generated Application options must be accessible from their Infrastructure project")]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public async Task GeneratedApplicationOptions(bool authoredAnchor, bool isPublic, bool friend)
+    {
+        using var application = new OptionsWorkspace(Application);
+        if (!authoredAnchor)
+        {
+            application.WithoutAuthoredSources();
+        }
+
+        application.WithProjectDirectory().Add("StoreOptions.g.cs",
+            isPublic ? OptionType : OptionType.Replace("public sealed", "internal sealed"));
+        if (friend)
+        {
+            application.Add("Friends.g.cs", $$"""
+                [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("{{Infrastructure}}")]
+                """);
+        }
+
+        var diagnostics = await application.Analyze();
+
+        if (isPublic || friend)
+        {
+            diagnostics.ShouldBeEmpty();
+        }
+        else
+        {
+            diagnostics.ShouldHaveSingleItem().Id.ShouldBe(CoreDiagnosticIds.OptionsValidator);
+            diagnostics.Single().GetMessage().ShouldContain(Infrastructure);
+        }
+    }
+
     [Fact(DisplayName = "Unrelated assembly attributes do not grant Infrastructure access")]
     public async Task UnrelatedAssemblyAttribute()
     {

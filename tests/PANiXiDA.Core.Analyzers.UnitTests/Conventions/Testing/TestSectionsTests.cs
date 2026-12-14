@@ -85,6 +85,7 @@ public sealed class TestSectionsTests
 
         var diagnostics = await Check(code);
 
-        diagnostics.ShouldBe(expected ? Array.Empty<string>() : [CoreDiagnosticIds.TestBody]);
+        string[] expectedIds = expected ? [] : [CoreDiagnosticIds.TestBody];
+        diagnostics.ShouldBe(expectedIds);
     }
 }

@@ -46,7 +46,8 @@ public sealed class XunitTestAnalyzerTests
     {
         var diagnostics = await Check(MissingDisplayName, path: file, projectDirectory: directory);
 
-        diagnostics.ShouldBe(expected ? [CoreDiagnosticIds.TestDisplayName] : Array.Empty<string>());
+        string[] expectedIds = expected ? [CoreDiagnosticIds.TestDisplayName] : [];
+        diagnostics.ShouldBe(expectedIds);
     }
 
     [Fact(DisplayName = "One malformed method can violate the three independent checks for a literal, name and body")]
